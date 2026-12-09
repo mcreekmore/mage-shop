@@ -23,8 +23,12 @@ Copy or symlink this folder into `World of Warcraft\<client>\Interface\AddOns\Ma
 - Click the big button, or bind it with a macro: `/click MageShopButton`.
 - `/ms` shows or hides the panel, `/ms config` opens the settings, `/ms unpaid` shows who didn't pay.
 
-Settings are under Esc > Options > AddOns > MageShop: invite from anywhere, sound on invite, show profit, minimum payment, timeouts, portal duration, group size and the whisper messages.
+Settings are under Esc > Options > AddOns > MageShop: invite from anywhere, sound on invite, show profit, star marker, minimum payment, timeouts, portal duration, group size and the whisper messages.
 
 ## Tests
 
 The matching and invite rules live in `Logic.lua`, which doesn't touch the WoW API. Run `lua tests/test_logic.lua` from the repo root.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
