@@ -119,7 +119,7 @@ for i = 1, 8 do
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     row.top = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    row.top:SetPoint("TOPLEFT")
+    row.top:SetPoint("TOPLEFT", 24, 0)
     row.top:SetPoint("RIGHT", -22, 0)
     row.top:SetJustifyH("LEFT")
     row.top:SetWordWrap(false)
@@ -129,6 +129,15 @@ for i = 1, 8 do
     row.msg:SetPoint("RIGHT", -22, 0)
     row.msg:SetJustifyH("LEFT")
     row.msg:SetWordWrap(false)
+
+    row.cast = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
+    row.cast:SetSize(20, 20)
+    row.cast:SetPoint("LEFT")
+    row.cast:SetAttribute("type", "macro")
+    row.cast:RegisterForClicks("AnyUp", "AnyDown")
+    row.cast:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+    row.cast.icon = row.cast:CreateTexture(nil, "ARTWORK")
+    row.cast.icon:SetAllPoints()
 
     row.x = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
     row.x:SetSize(20, 20)
@@ -153,6 +162,11 @@ for i = 1, 8 do
 
     row:Hide()
     rows[i] = row
+end
+
+local function spellIcon(id)
+    local get = C_Spell and C_Spell.GetSpellTexture or GetSpellTexture
+    return get and get(id) or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
 local HEADER_HEIGHT = 16
@@ -199,6 +213,13 @@ local function updateUI(now)
             row.ban:SetShown(left)
             row.msg:SetText(c.msg or "")
             row.x:SetAttribute("macrotext", kickMacro(c))
+            local canCast = c.dest ~= nil and not left
+            row.cast:SetShown(canCast)
+            if canCast then
+                row.cast:SetAttribute("macrotext", "/cast Portal: " .. c.dest)
+                row.cast.icon:SetTexture(spellIcon(ns.portalSpell(faction, c.dest)))
+                row.cast.icon:SetDesaturated(not hasPaid(c))
+            end
         end
         row:SetShown(c ~= nil)
     end
