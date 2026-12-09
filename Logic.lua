@@ -128,4 +128,11 @@ function ns.runeAlert(before, after, threshold)
     return before ~= nil and before > threshold and after <= threshold
 end
 
+function ns.outcome(c, paid)
+    if paid then return "paid" end
+    if c.state == "away" then return "not-here" end
+    if c.removed then return "removed" end
+    return "unpaid"
+end
+
 return ns

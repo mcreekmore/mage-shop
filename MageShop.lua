@@ -18,8 +18,11 @@ local function whisper(name, fmt, ...)
     SendChatMessage(fmt:format(...), "WHISPER", nil, name)
 end
 
+local refresh
+
 local function finish(c, outcome)
     local _, i = find(c.name)
+    if not i then return end
     table.remove(customers, i)
     local log = MageShopDB.log
     log[#log + 1] = { name = c.name, dest = c.dest, amount = c.amount, outcome = outcome, t = time() }
@@ -56,6 +59,7 @@ local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 status:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -6)
 status:SetWidth(220)
 status:SetJustifyH("LEFT")
+status:SetText("No customers")
 
 local function coins(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
@@ -73,24 +77,79 @@ local function countRunes()
     runes = count
 end
 
+local function removeCustomer(c)
+    if not c or c.removed then return end
+    c.removed = true
+    if not c.inGroup then finish(c, ns.outcome(c, hasPaid(c))) end
+    refresh()
+end
+
+local ROW_HEIGHT = 30
+local rows = {}
+for i = 1, 8 do
+    local row = CreateFrame("Frame", nil, frame)
+    row:SetSize(220, ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -6 - (i - 1) * ROW_HEIGHT)
+    row:EnableMouse(true)
+    row:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(self.customer.msg or "", 1, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+    row.top = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    row.top:SetPoint("TOPLEFT")
+    row.top:SetPoint("RIGHT", -22, 0)
+    row.top:SetJustifyH("LEFT")
+    row.top:SetWordWrap(false)
+
+    row.msg = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    row.msg:SetPoint("TOPLEFT", row.top, "BOTTOMLEFT", 0, -2)
+    row.msg:SetPoint("RIGHT", -22, 0)
+    row.msg:SetJustifyH("LEFT")
+    row.msg:SetWordWrap(false)
+
+    row.x = CreateFrame("Button", nil, row, "SecureActionButtonTemplate")
+    row.x:SetSize(20, 20)
+    row.x:SetPoint("RIGHT")
+    row.x:SetNormalTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+    row.x:SetPushedTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Down")
+    row.x:SetHighlightTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Highlight", "ADD")
+    row.x:SetAttribute("type", "macro")
+    row.x:RegisterForClicks("AnyUp", "AnyDown")
+    row.x:SetScript("PostClick", function() removeCustomer(row.customer) end)
+
+    row:Hide()
+    rows[i] = row
+end
+
 local function updateUI(now)
-    local lines = {}
-    for _, c in ipairs(customers) do
-        local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
-        lines[#lines + 1] = ("%s - %s - %s%s"):format(c.name, c.dest or "where?", c.state, paid)
+    if InCombatLockdown() then return end
+    local shown = 0
+    for i, row in ipairs(rows) do
+        local c = customers[i]
+        row.customer = c
+        if c then
+            shown = i
+            local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
+            row.top:SetText(("%s - %s - %s%s"):format(c.name, c.dest or "where?", c.state, paid))
+            row.msg:SetText(c.msg or "")
+            row.x:SetAttribute("macrotext", c.inGroup and ("/uninvite " .. c.name) or "")
+        end
+        row:SetShown(c ~= nil)
     end
-    status:SetText(#lines > 0 and table.concat(lines, "\n") or "No customers")
+    status:SetShown(shown == 0)
     runeText:SetText(("Runes of Portals: %d"):format(runes or 0))
     if (runes or 0) <= ns.cfg.runeWarn then runeText:SetTextColor(1, 0.2, 0.2) else runeText:SetTextColor(1, 1, 1) end
     openButton:SetText(isOpen and "Close shop" or "Open shop")
-    if InCombatLockdown() then return end
-    frame:SetHeight(96 + status:GetStringHeight())
+    frame:SetHeight(96 + math.max(shown * ROW_HEIGHT, status:GetStringHeight()))
     local a = ns.nextAction(customers, now, portalUntil)
     button:SetAttribute("macrotext", a and a.macro or "")
     button:SetText(a and a.label or "Waiting")
 end
 
-local function refresh()
+function refresh()
     local now = time()
     for i = #customers, 1, -1 do
         local c = customers[i]
@@ -133,7 +192,7 @@ local function onChat(msg, sender, nearby, whispered)
     dest = sellable(dest)
     if not dest and not asked then return end
     if not ns.canInvite(customers, dest, time(), portalUntil) then return end
-    customers[#customers + 1] = { name = sender, dest = dest, state = "invited", amount = 0, t = time() }
+    customers[#customers + 1] = { name = sender, dest = dest, state = "invited", amount = 0, t = time(), msg = msg }
     C_PartyInfo.InviteUnit(sender)
     if dest then whisper(sender, ns.cfg.inviteMsg, dest) else whisper(sender, ns.cfg.askMsg) end
     if ns.cfg.soundOnInvite then
@@ -209,7 +268,7 @@ function events.GROUP_ROSTER_UPDATE()
             if c.state == "invited" then c.state, c.t = "joined", now end
             c.inGroup = true
         elseif c.inGroup then
-            finish(c, c.state == "away" and "not-here" or hasPaid(c) and "paid" or "unpaid")
+            finish(c, ns.outcome(c, hasPaid(c)))
         end
     end
     refresh()

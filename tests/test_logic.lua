@@ -72,3 +72,11 @@ eq(ns.runeAlert(5, 4, 5), false, "already low, don't repeat")
 eq(ns.runeAlert(nil, 3, 5), false, "first reading at login")
 eq(ns.runeAlert(4, 10, 5), false, "restocked")
 print("rune tests passed")
+
+local function cust(state, removed) return { state = state, removed = removed } end
+eq(ns.outcome(cust("joined", true), false), "removed", "removed before paying")
+eq(ns.outcome(cust("paid", true), true), "paid", "removed after paying still counts as paid")
+eq(ns.outcome(cust("away"), false), "not-here", "joined from another zone")
+eq(ns.outcome(cust("joined"), false), "unpaid", "left without paying")
+eq(ns.outcome(cust("ported"), true), "paid", "normal sale")
+print("outcome tests passed")
