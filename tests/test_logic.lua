@@ -80,3 +80,8 @@ eq(ns.outcome(cust("away"), false), "not-here", "joined from another zone")
 eq(ns.outcome(cust("joined"), false), "unpaid", "left without paying")
 eq(ns.outcome(cust("ported"), true), "paid", "normal sale")
 print("outcome tests passed")
+
+eq(ns.canInvite({ c("a", "Orgrimmar", "pending") }, "Orgrimmar", now, {}), false, "pending holds its destination")
+eq(ns.nextAction({ c("a", "Undercity", "ported") }, now, { Undercity = now - 1 }, false).macro, "/leave", "leave their group once done")
+eq(ns.nextAction({ c("a", "Undercity", "ported") }, now, { Undercity = now - 1 }, false).label, "Leave group (done)", "leave label")
+print("pending tests passed")

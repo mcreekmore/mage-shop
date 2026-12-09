@@ -93,7 +93,7 @@ function ns.portalDest(faction, spellID)
     end
 end
 
-local ACTIVE = { invited = true, joined = true, away = true, paid = true, ported = true }
+local ACTIVE = { invited = true, pending = true, joined = true, away = true, paid = true, ported = true }
 
 function ns.canInvite(customers, dest, now, portalUntil)
     if (portalUntil[dest] or 0) > now then return false end
@@ -107,7 +107,7 @@ function ns.canInvite(customers, dest, now, portalUntil)
     return n < ns.cfg.maxCustomers
 end
 
-function ns.nextAction(customers, now, portalUntil)
+function ns.nextAction(customers, now, portalUntil, isLeader)
     for _, c in ipairs(customers) do
         if c.state == "paid" and c.dest then
             return { macro = "/cast Portal: " .. c.dest, label = "Portal: " .. c.dest }
@@ -119,6 +119,7 @@ function ns.nextAction(customers, now, portalUntil)
         local done = c.state == "ported" and (portalUntil[c.dest] or 0) <= now
         if away or overdue or done then
             local why = away and " (not here)" or overdue and " (no pay)" or " (done)"
+            if isLeader == false then return { macro = "/leave", label = "Leave group" .. why } end
             return { macro = "/uninvite " .. c.name, label = "Kick " .. c.name .. why }
         end
     end

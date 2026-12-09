@@ -7,6 +7,7 @@ A World of Warcraft Classic addon for selling mage portals, pay first.
 - Takes one customer per destination at a time. If someone in the group already wants that city, or its portal is still up, the request is skipped, so nobody can hop through your portal without paying.
 - A single button does the next step: casts the portal once the customer has traded you gold, or kicks someone who hasn't paid or is done.
 - Only sells to people near you: listens to whispers, /say, /yell and General. Trade and global channels reach every city, so a request there only counts when it names your city as the start ("WTB port from uc to org" while you're in Undercity), unless you turn on "Invite from anywhere". Anyone who still joins from another zone gets a "Kick (not here)" button.
+- If the buyer is already in a group, they show as "pending" until they invite you. Accept and they're tracked like anyone else. In their group, kick buttons become "Leave group".
 - Doesn't print to chat. Customers show in a small panel with their status, what they paid and the message they sent (hover for the full text). The x on a row kicks or removes them.
 - Logs every customer. `/ms unpaid` lists the ones who never paid.
 

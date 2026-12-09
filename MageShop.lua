@@ -77,6 +77,15 @@ local function countRunes()
     runes = count
 end
 
+local function isLeader()
+    return UnitIsGroupLeader("player") or not IsInGroup()
+end
+
+local function kickMacro(c)
+    if not c.inGroup then return "" end
+    return isLeader() and ("/uninvite " .. c.name) or "/leave"
+end
+
 local function removeCustomer(c)
     if not c or c.removed then return end
     c.removed = true
@@ -136,7 +145,7 @@ local function updateUI(now)
             local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
             row.top:SetText(("%s - %s - %s%s"):format(c.name, c.dest or "where?", c.state, paid))
             row.msg:SetText(c.msg or "")
-            row.x:SetAttribute("macrotext", c.inGroup and ("/uninvite " .. c.name) or "")
+            row.x:SetAttribute("macrotext", kickMacro(c))
         end
         row:SetShown(c ~= nil)
     end
@@ -145,7 +154,7 @@ local function updateUI(now)
     if (runes or 0) <= ns.cfg.runeWarn then runeText:SetTextColor(1, 0.2, 0.2) else runeText:SetTextColor(1, 1, 1) end
     openButton:SetText(isOpen and "Close shop" or "Open shop")
     frame:SetHeight(96 + math.max(shown * ROW_HEIGHT, status:GetStringHeight()))
-    local a = ns.nextAction(customers, now, portalUntil)
+    local a = ns.nextAction(customers, now, portalUntil, isLeader())
     button:SetAttribute("macrotext", a and a.macro or "")
     button:SetText(a and a.label or "Waiting")
 end
@@ -154,7 +163,7 @@ function refresh()
     local now = time()
     for i = #customers, 1, -1 do
         local c = customers[i]
-        if c.state == "invited" and now - c.t > ns.cfg.inviteTimeout then finish(c, "no-show") end
+        if (c.state == "invited" or c.state == "pending") and now - c.t > ns.cfg.inviteTimeout then finish(c, "no-show") end
     end
     if not ns.cfg.inviteAnywhere then
         local here = C_Map.GetBestMapForUnit("player")
@@ -206,8 +215,7 @@ end
 local function pattern(fmt)
     return "^" .. (fmt:gsub("[%.%-%(%)%[%]%+%*%?%^%$]", "%%%0"):gsub("%%s", "(.+)")) .. "$"
 end
-local NO_INVITE = {}
-for _, fmt in ipairs({ ERR_DECLINE_GROUP_S, ERR_ALREADY_IN_GROUP_S }) do NO_INVITE[#NO_INVITE + 1] = pattern(fmt) end
+local DECLINED, IN_GROUP = pattern(ERR_DECLINE_GROUP_S), pattern(ERR_ALREADY_IN_GROUP_S)
 
 local events = {}
 
@@ -248,13 +256,11 @@ function events.CHAT_MSG_CHANNEL(msg, sender, _, channelName)
 end
 
 function events.CHAT_MSG_SYSTEM(msg)
-    for _, p in ipairs(NO_INVITE) do
-        local c = find(msg:match(p) or "")
-        if c and c.state == "invited" then
-            finish(c, "no-show")
-            refresh()
-        end
-    end
+    local c = find(msg:match(DECLINED) or "")
+    if c and c.state == "invited" then finish(c, "no-show") end
+    c = find(msg:match(IN_GROUP) or "")
+    if c and c.state == "invited" then c.state = "pending" end
+    refresh()
 end
 
 function events.GROUP_ROSTER_UPDATE()
@@ -266,7 +272,7 @@ function events.GROUP_ROSTER_UPDATE()
     for i = #customers, 1, -1 do
         local c = customers[i]
         if party[c.name] then
-            if c.state == "invited" then c.state, c.t = "joined", now end
+            if c.state == "invited" or c.state == "pending" then c.state, c.t = "joined", now end
             c.inGroup = true
         elseif c.inGroup then
             finish(c, ns.outcome(c, hasPaid(c)))
@@ -287,7 +293,7 @@ function events.UI_INFO_MESSAGE(_, msg)
     local c = trader and find(trader)
     if not c then return end
     c.amount = c.amount + tradeMoney
-    if (c.state == "invited" or c.state == "joined") and hasPaid(c) then
+    if (c.state == "invited" or c.state == "pending" or c.state == "joined") and hasPaid(c) then
         c.state = "paid"
         whisper(c.name, ns.cfg.paidMsg, c.dest or "your city")
     end
