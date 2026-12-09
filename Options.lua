@@ -37,12 +37,16 @@ local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
 title:SetText("MageShop")
 
+local profitText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+profitText:SetPoint("TOPLEFT", 16, -42)
+
 local CHECKS = {
     { key = "inviteAnywhere", label = "Invite from anywhere (any Trade or global request, skip the same-zone check)" },
     { key = "soundOnInvite", label = "Play a sound and flash the taskbar when a buyer is invited" },
+    { key = "showProfit", label = "Show profit on the panel" },
 }
 
-local y = -46
+local y = -66
 for _, f in ipairs(CHECKS) do
     local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
     check:SetPoint("TOPLEFT", 12, y)
@@ -82,6 +86,9 @@ for _, f in ipairs(FIELDS) do
 end
 
 panel:SetScript("OnShow", function()
+    local p, now = MageShopDB.profit, time()
+    profitText:SetText(("Profit  -  Today: %s    Last 7 days: %s    Total: %s"):format(
+        ns.coins(ns.sumDays(p, now, 1)), ns.coins(ns.sumDays(p, now, 7)), ns.coins(p.total)))
     for _, f in ipairs(CHECKS) do f.check:SetChecked(ns.cfg[f.key]) end
     for _, f in ipairs(FIELDS) do f.box:SetText(display(f)) end
 end)

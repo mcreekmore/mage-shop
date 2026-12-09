@@ -55,15 +55,15 @@ openButton:SetPoint("TOP", button, "BOTTOM", 0, -4)
 local runeText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 runeText:SetPoint("TOPLEFT", openButton, "BOTTOMLEFT", 0, -6)
 
+local profitText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+profitText:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -4)
+
 local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-status:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -6)
 status:SetWidth(220)
 status:SetJustifyH("LEFT")
 status:SetText("No customers")
 
-local function coins(copper)
-    return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
-end
+local coins = ns.coins
 
 local RUNE_OF_PORTALS = 17032
 local runes
@@ -98,7 +98,6 @@ local rows = {}
 for i = 1, 8 do
     local row = CreateFrame("Frame", nil, frame)
     row:SetSize(220, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -86 - (i - 1) * ROW_HEIGHT)
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
         if not self.customer then return end
@@ -137,7 +136,10 @@ end
 local function updateUI(now)
     if InCombatLockdown() then return end
     local shown = 0
+    local extra = ns.cfg.showProfit and 14 or 0
+    status:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -86 - extra)
     for i, row in ipairs(rows) do
+        row:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -86 - extra - (i - 1) * ROW_HEIGHT)
         local c = customers[i]
         row.customer = c
         if c then
@@ -152,8 +154,11 @@ local function updateUI(now)
     status:SetShown(shown == 0)
     runeText:SetText(("Runes of Portals: %d"):format(runes or 0))
     if (runes or 0) <= ns.cfg.runeWarn then runeText:SetTextColor(1, 0.2, 0.2) else runeText:SetTextColor(1, 1, 1) end
+    local p = MageShopDB.profit
+    profitText:SetText(("Today: %s  Total: %s"):format(coins(ns.sumDays(p, now, 1)), coins(p.total)))
+    profitText:SetShown(ns.cfg.showProfit)
     openButton:SetText(isOpen and "Close shop" or "Open shop")
-    frame:SetHeight(96 + math.max(shown * ROW_HEIGHT, status:GetStringHeight()))
+    frame:SetHeight(96 + extra + math.max(shown * ROW_HEIGHT, status:GetStringHeight()))
     local a = ns.nextAction(customers, now, portalUntil, isLeader())
     button:SetAttribute("macrotext", a and a.macro or "")
     button:SetText(a and a.label or "Waiting")
@@ -223,6 +228,7 @@ function events.ADDON_LOADED(name)
     if name ~= ADDON then return end
     MageShopDB = MageShopDB or { log = {} }
     MageShopDB.cfg = MageShopDB.cfg or {}
+    MageShopDB.profit = MageShopDB.profit or { days = {}, total = 0 }
     for k, v in pairs(ns.DEFAULTS) do
         if MageShopDB.cfg[k] == nil then MageShopDB.cfg[k] = v end
     end
@@ -293,6 +299,7 @@ function events.UI_INFO_MESSAGE(_, msg)
     local c = trader and find(trader)
     if not c then return end
     c.amount = c.amount + tradeMoney
+    ns.addProfit(MageShopDB.profit, ns.dayKey(time()), tradeMoney)
     if (c.state == "invited" or c.state == "pending" or c.state == "joined") and hasPaid(c) then
         c.state = "paid"
         whisper(c.name, ns.cfg.paidMsg, c.dest or "your city")

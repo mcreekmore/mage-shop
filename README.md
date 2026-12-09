@@ -9,6 +9,7 @@ A World of Warcraft Classic addon for selling mage portals, pay first.
 - Only sells to people near you: listens to whispers, /say, /yell and General. Trade and global channels reach every city, so a request there only counts when it names your city as the start ("WTB port from uc to org" while you're in Undercity), unless you turn on "Invite from anywhere". Anyone who still joins from another zone gets a "Kick (not here)" button.
 - If the buyer is already in a group, they show as "pending" until they invite you. Accept and they're tracked like anyone else. In their group, kick buttons become "Leave group".
 - Doesn't print to chat. Customers show in a small panel with their status, what they paid and the message they sent (hover for the full text). The x on a row kicks or removes them.
+- Tracks what customers pay you per day and in total. The panel shows today and the total (can be turned off), and the settings page shows today, the last 7 days and the total.
 - Logs every customer. `/ms unpaid` lists the ones who never paid.
 
 ## Install
@@ -21,7 +22,7 @@ Copy or symlink this folder into `World of Warcraft\<client>\Interface\AddOns\Ma
 - Click the big button, or bind it with a macro: `/click MageShopButton`.
 - `/ms` shows or hides the panel, `/ms config` opens the settings, `/ms unpaid` shows who didn't pay.
 
-Settings are under Esc > Options > AddOns > MageShop: invite from anywhere, sound on invite, minimum payment, timeouts, portal duration, group size and the whisper messages.
+Settings are under Esc > Options > AddOns > MageShop: invite from anywhere, sound on invite, show profit, minimum payment, timeouts, portal duration, group size and the whisper messages.
 
 ## Tests
 

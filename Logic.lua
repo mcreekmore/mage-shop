@@ -10,6 +10,7 @@ ns.DEFAULTS = {
     runeWarn = 5,
     soundOnInvite = true,
     inviteAnywhere = false,
+    showProfit = true,
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
     askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first.",
     paidMsg = "Thanks! Casting your portal to %s now.",
@@ -127,6 +128,30 @@ end
 
 function ns.runeAlert(before, after, threshold)
     return before ~= nil and before > threshold and after <= threshold
+end
+
+local date = date or os.date
+
+function ns.dayKey(t)
+    return date("%Y-%m-%d", t)
+end
+
+function ns.addProfit(profit, day, copper)
+    if copper <= 0 then return end
+    profit.days[day] = (profit.days[day] or 0) + copper
+    profit.total = profit.total + copper
+end
+
+function ns.sumDays(profit, now, n)
+    local sum = 0
+    for k = 0, n - 1 do
+        sum = sum + (profit.days[ns.dayKey(now - k * 86400)] or 0)
+    end
+    return sum
+end
+
+function ns.coins(copper)
+    return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
 function ns.outcome(c, paid)
