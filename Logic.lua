@@ -102,7 +102,7 @@ function ns.portalDest(faction, spellID)
     end
 end
 
-local ACTIVE = { invited = true, pending = true, joined = true, away = true, paid = true, ported = true }
+local ACTIVE = { invited = true, pending = true, stole = true, joined = true, away = true, paid = true, ported = true }
 
 function ns.canInvite(customers, dest, now, portalUntil)
     for _, untilT in pairs(portalUntil) do
@@ -126,10 +126,11 @@ function ns.nextAction(customers, now, portalUntil, isLeader)
     end
     for _, c in ipairs(customers) do
         local away = c.state == "away"
+        local stole = c.state == "stole"
         local overdue = c.state == "joined" and now - c.t > ns.cfg.payTimeout
         local done = c.state == "ported" and (portalUntil[c.dest] or 0) <= now
-        if away or overdue or done then
-            local why = away and " (not here)" or overdue and " (no pay)" or " (done)"
+        if away or stole or overdue or done then
+            local why = away and " (not here)" or stole and " (took portal)" or overdue and " (no pay)" or " (done)"
             if isLeader == false then return { macro = "/leave", label = "Leave group" .. why } end
             return { macro = "/uninvite " .. c.name, label = "Kick " .. c.name .. why }
         end
@@ -169,12 +170,13 @@ function ns.hasPaid(c)
 end
 
 function ns.payMark(c)
-    if c.state == "left" then return "left" end
+    if c.state == "left" or c.state == "stole" then return "left" end
     return ns.hasPaid(c) and "paid" or "-"
 end
 
 function ns.outcome(c, paid)
     if paid then return "paid" end
+    if c.state == "stole" then return "unpaid" end
     if c.state == "away" then return "not-here" end
     if c.removed then return "removed" end
     return "unpaid"

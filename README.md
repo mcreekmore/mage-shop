@@ -10,7 +10,7 @@ A World of Warcraft Classic addon for selling mage portals, pay first.
 - If the buyer is already in a group, they show as "pending" until they invite you. Accept and they're tracked like anyone else. In their group, kick buttons become "Leave group".
 - Doesn't print to chat. Customers show in a small panel with their status, what they paid and the message they sent (hover for the full text). The x on a row kicks or removes them.
 - Tracks what customers pay you per day and in total. The panel shows today and the total (can be turned off), and the settings page shows today, the last 7 days and the total.
-- Each row starts with a payment mark: a gray dash until they pay, a green check once they have, and a red x if they left without paying. Those who left stay on the panel until you dismiss them with the x or click Ban. Banned players are never invited. You can see and unban them in the settings, or with `/ms banned` and `/ms unban Name`.
+- Each row starts with a payment mark: a gray dash until they pay, a green check once they have, and a red x if they left without paying. Anyone who hasn't paid gets a Ban button that kicks and bans them. Someone who takes a portal they didn't pay for is marked "took portal" and moves to "Didn't pay" right away. Those who left stay on the panel until you dismiss them with the x or click Ban. Banned players are never invited. You can see and unban them in the settings, or with `/ms banned` and `/ms unban Name`.
 - Logs every customer. `/ms unpaid` lists the ones who never paid.
 
 ## Install

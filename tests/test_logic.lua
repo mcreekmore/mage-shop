@@ -118,3 +118,11 @@ eq(select(2, ns.parse("port?", "Horde", true)), true, "bare port whisper")
 eq(ns.canInvite({}, nil, now, { Orgrimmar = now + 10 }), false, "no city while a portal is open")
 eq(ns.canInvite({}, "Thunder Bluff", now, { Orgrimmar = now + 10 }), false, "nobody new while any portal is open")
 print("intent tests passed")
+
+ns.cfg = ns.DEFAULTS
+local thief = { name = "t", dest = "Thunder Bluff", state = "stole", amount = 0, t = now }
+eq(ns.payMark(thief), "left", "portal thief gets the red x")
+eq(ns.outcome(thief, false), "unpaid", "portal thief is logged as unpaid")
+eq(ns.nextAction({ thief }, now, {}).label, "Kick t (took portal)", "kick portal thief")
+eq(ns.canInvite({ thief }, "Thunder Bluff", now, {}), false, "thief holds the slot until kicked")
+print("portal thief tests passed")

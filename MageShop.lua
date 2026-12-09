@@ -22,7 +22,7 @@ local refresh
 local function finish(c, outcome)
     local _, i = find(c.name)
     if not i then return end
-    if outcome == "unpaid" then c.state, c.inGroup = "left", false else table.remove(customers, i) end
+    if outcome == "unpaid" or outcome == "not-here" then c.state, c.inGroup = "left", false else table.remove(customers, i) end
     local log = MageShopDB.log
     log[#log + 1] = { name = c.name, dest = c.dest, amount = c.amount, outcome = outcome, t = time() }
     if #log > 1000 then table.remove(log, 1) end
@@ -150,15 +150,17 @@ for i = 1, 8 do
     row.x:RegisterForClicks("AnyUp", "AnyDown")
     row.x:SetScript("PostClick", function() removeCustomer(row.customer) end)
 
-    row.ban = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.ban = CreateFrame("Button", nil, row, "SecureActionButtonTemplate,UIPanelButtonTemplate")
     row.ban:SetSize(34, 18)
     row.ban:SetPoint("RIGHT", row.x, "LEFT", -2, 0)
     row.ban:SetText("Ban")
-    row.ban:SetScript("OnClick", function()
+    row.ban:SetAttribute("type", "macro")
+    row.ban:RegisterForClicks("AnyUp", "AnyDown")
+    row.ban:SetScript("PostClick", function()
         local c = row.customer
         if not c then return end
         MageShopDB.banned[c.name] = true
-        dismiss(c)
+        removeCustomer(c)
     end)
 
     row:Hide()
@@ -174,7 +176,7 @@ local HEADER_HEIGHT = 16
 local SECTIONS = {
     { title = "Pending", states = { invited = true, pending = true } },
     { title = "In group", states = { joined = true, away = true, paid = true, ported = true } },
-    { title = "Didn't pay", states = { left = true } },
+    { title = "Didn't pay", states = { left = true, stole = true } },
 }
 for _, sec in ipairs(SECTIONS) do
     sec.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
@@ -213,9 +215,11 @@ local function updateUI(now)
         if c then
             local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
             local left = c.state == "left"
+            local canBan = not hasPaid(c)
             row.top:SetText(("%s %s - %s - %s%s"):format(MARKS[ns.payMark(c)], c.name, c.dest or "where?", c.state, paid))
-            row.top:SetPoint("RIGHT", left and -60 or -22, 0)
-            row.ban:SetShown(left)
+            row.top:SetPoint("RIGHT", canBan and -60 or -22, 0)
+            row.ban:SetShown(canBan)
+            row.ban:SetAttribute("macrotext", kickMacro(c))
             row.msg:SetText(c.msg or "")
             row.x:SetAttribute("macrotext", kickMacro(c))
             local canCast = c.dest ~= nil and not left
@@ -253,7 +257,12 @@ function refresh()
             local unit = "party" .. i
             local c = find(GetUnitName(unit, true))
             local there = C_Map.GetBestMapForUnit(unit)
-            if c and c.state == "joined" and here and there and there ~= here then c.state = "away" end
+            if c and c.state == "joined" and here and there and there ~= here then
+                c.state = "away"
+                for _, untilT in pairs(portalUntil) do
+                    if untilT > now then c.state = "stole" end
+                end
+            end
         end
     end
     updateUI(now)
