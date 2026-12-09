@@ -3,9 +3,10 @@
 A World of Warcraft Classic addon for selling mage portals, pay first.
 
 - Watches chat for portal requests and invites the buyer right away.
+- "WTB port" with no city still gets an invite from nearby channels, with a whisper asking where to; their answer by whisper or party chat sets the destination.
 - Takes one customer per destination at a time. If someone in the group already wants that city, or its portal is still up, the request is skipped, so nobody can hop through your portal without paying.
 - A single button does the next step: casts the portal once the customer has traded you gold, or kicks someone who hasn't paid or is done.
-- Only sells to people near you: listens to whispers, /say, /yell and General. Trade chat is shared by every capital, so it's ignored along with global channels unless you turn on "Invite from anywhere". Anyone who still joins from another zone gets a "Kick (not here)" button.
+- Only sells to people near you: listens to whispers, /say, /yell and General. Trade and global channels reach every city, so a request there only counts when it names your city as the start ("WTB port from uc to org" while you're in Undercity), unless you turn on "Invite from anywhere". Anyone who still joins from another zone gets a "Kick (not here)" button.
 - Doesn't print to chat. Customers and their status show in a small panel.
 - Logs every customer. `/ms unpaid` lists the ones who never paid.
 
@@ -19,7 +20,7 @@ Copy or symlink this folder into `World of Warcraft\<client>\Interface\AddOns\Ma
 - Click the big button, or bind it with a macro: `/click MageShopButton`.
 - `/ms` shows or hides the panel, `/ms config` opens the settings, `/ms unpaid` shows who didn't pay.
 
-Settings are under Esc > Options > AddOns > MageShop: invite from anywhere, sound on invite, minimum payment, timeouts, portal duration, group size and both whisper messages.
+Settings are under Esc > Options > AddOns > MageShop: invite from anywhere, sound on invite, minimum payment, timeouts, portal duration, group size and the whisper messages.
 
 ## Tests
 

@@ -1,4 +1,3 @@
--- Options page under Esc > Options > AddOns. Each field saves on Enter or when you click away.
 local _, ns = ...
 
 local FIELDS = {
@@ -8,6 +7,7 @@ local FIELDS = {
     { key = "portalSeconds", label = "Portal lasts (seconds)" },
     { key = "maxCustomers", label = "Max customers in the group (1-4)", min = 1, max = 4 },
     { key = "inviteMsg", label = "Invite whisper (%s = city)", text = true },
+    { key = "askMsg", label = "Invite whisper when they didn't name a city (no %s)", text = true, noArgs = true },
     { key = "paidMsg", label = "Payment received whisper (%s = city)", text = true },
 }
 
@@ -16,11 +16,11 @@ local function display(f)
     return f.silver and tostring(v / 100) or tostring(v)
 end
 
--- Returns the value to save, or nil to reject the input.
 local function parse(f, text)
     if f.text then
-        -- Stray % codes would make every whisper error, so test-format it first.
-        if text ~= "" and pcall(string.format, text, "Orgrimmar") then return text end
+        local ok
+        if f.noArgs then ok = pcall(string.format, text) else ok = pcall(string.format, text, "Orgrimmar") end
+        if text ~= "" and ok then return text end
         return nil
     end
     local n = tonumber(text)
@@ -36,7 +36,7 @@ title:SetPoint("TOPLEFT", 16, -16)
 title:SetText("MageShop")
 
 local CHECKS = {
-    { key = "inviteAnywhere", label = "Invite from anywhere (watch Trade and global channels, skip the same-zone check)" },
+    { key = "inviteAnywhere", label = "Invite from anywhere (any Trade or global request, skip the same-zone check)" },
     { key = "soundOnInvite", label = "Play a sound and flash the taskbar when a buyer is invited" },
 }
 
@@ -66,7 +66,7 @@ for _, f in ipairs(FIELDS) do
     local function save()
         local v = parse(f, box:GetText())
         if v ~= nil then ns.cfg[f.key] = v end
-        box:SetText(display(f)) -- a rejected entry snaps back to the saved value
+        box:SetText(display(f))
         box:ClearFocus()
     end
     box:SetScript("OnEnterPressed", save)

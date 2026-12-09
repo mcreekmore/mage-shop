@@ -26,7 +26,6 @@ local function finish(c, outcome)
     if #log > 1000 then table.remove(log, 1) end
 end
 
--- UI: a draggable panel holding the secure "next step" button, an open/close toggle and the customer list.
 local frame = CreateFrame("Frame", "MageShopFrame", UIParent)
 frame:SetSize(240, 100)
 frame:SetPoint("CENTER")
@@ -44,7 +43,6 @@ local button = CreateFrame("Button", "MageShopButton", frame, "SecureActionButto
 button:SetSize(220, 28)
 button:SetPoint("TOP", 0, -8)
 button:SetAttribute("type", "macro")
--- ponytail: Up+Down makes secure clicks fire whatever ActionButtonUseKeyDown is set to; if it double-casts, use "AnyUp" only.
 button:RegisterForClicks("AnyUp", "AnyDown")
 
 local openButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -56,7 +54,6 @@ status:SetPoint("TOPLEFT", openButton, "BOTTOMLEFT", 0, -6)
 status:SetWidth(220)
 status:SetJustifyH("LEFT")
 
--- Own formatter: this client has no GetCoinTextureString.
 local function coins(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
@@ -65,11 +62,11 @@ local function updateUI(now)
     local lines = {}
     for _, c in ipairs(customers) do
         local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
-        lines[#lines + 1] = ("%s - %s - %s%s"):format(c.name, c.dest, c.state, paid)
+        lines[#lines + 1] = ("%s - %s - %s%s"):format(c.name, c.dest or "where?", c.state, paid)
     end
     status:SetText(#lines > 0 and table.concat(lines, "\n") or "No customers")
     openButton:SetText(isOpen and "Close shop" or "Open shop")
-    if InCombatLockdown() then return end -- PLAYER_REGEN_ENABLED refreshes again
+    if InCombatLockdown() then return end
     frame:SetHeight(76 + status:GetStringHeight())
     local a = ns.nextAction(customers, now, portalUntil)
     button:SetAttribute("macrotext", a and a.macro or "")
@@ -83,7 +80,6 @@ local function refresh()
         if c.state == "invited" and now - c.t > ns.cfg.inviteTimeout then finish(c, "no-show") end
     end
     if not ns.cfg.inviteAnywhere then
-        -- ponytail: party map lookups can return nil briefly after joining; the 5s ticker retries.
         local here = C_Map.GetBestMapForUnit("player")
         for i = 1, GetNumSubgroupMembers() do
             local unit = "party" .. i
@@ -100,18 +96,29 @@ openButton:SetScript("OnClick", function()
     refresh()
 end)
 
-local function onChat(msg, sender, whispered)
-    if not isOpen then return end
+local function sellable(dest)
+    if dest and dest ~= GetRealZoneText() and IsSpellKnown(ns.portalSpell(faction, dest)) then return dest end
+end
+
+local function learnDest(c, msg)
+    if c.dest then return end
+    c.dest = sellable((ns.parse(msg, faction, true)))
+    if c.dest then refresh() end
+end
+
+local function onChat(msg, sender, nearby, whispered)
     sender = Ambiguate(sender, "none")
-    if sender == UnitName("player") or find(sender) then return end
-    local dest = ns.parse(msg, faction, whispered)
-    if not dest or not IsSpellKnown(ns.portalSpell(faction, dest)) then return end
-    -- Busy with this destination (or its portal is still up): skip the request entirely.
+    local existing = find(sender)
+    if existing then return learnDest(existing, msg) end
+    if not isOpen or sender == UnitName("player") then return end
+    local dest, asked = ns.parseRoute(msg, faction, GetRealZoneText()), false
+    if not dest and nearby then dest, asked = ns.parse(msg, faction, whispered) end
+    dest = sellable(dest)
+    if not dest and not asked then return end
     if not ns.canInvite(customers, dest, time(), portalUntil) then return end
     customers[#customers + 1] = { name = sender, dest = dest, state = "invited", amount = 0, t = time() }
-    if C_PartyInfo and C_PartyInfo.InviteUnit then C_PartyInfo.InviteUnit(sender) else InviteUnit(sender) end
-    whisper(sender, ns.cfg.inviteMsg, dest)
-    -- Ready-check sound on the Master channel plus a taskbar flash, so you notice while tabbed out.
+    C_PartyInfo.InviteUnit(sender)
+    if dest then whisper(sender, ns.cfg.inviteMsg, dest) else whisper(sender, ns.cfg.askMsg) end
     if ns.cfg.soundOnInvite then
         PlaySound(8960, "Master")
         if FlashClientIcon then FlashClientIcon() end
@@ -145,12 +152,16 @@ end
 
 events.PLAYER_REGEN_ENABLED = refresh
 
-function events.CHAT_MSG_WHISPER(msg, sender) onChat(msg, sender, true) end
-function events.CHAT_MSG_SAY(msg, sender) onChat(msg, sender, false) end
+function events.CHAT_MSG_WHISPER(msg, sender) onChat(msg, sender, true, true) end
+function events.CHAT_MSG_SAY(msg, sender) onChat(msg, sender, true, false) end
 events.CHAT_MSG_YELL = events.CHAT_MSG_SAY
--- Only General is per-zone; Trade is shared by every capital, so its buyers may be in another city.
+function events.CHAT_MSG_PARTY(msg, sender)
+    local c = find(Ambiguate(sender, "none"))
+    if c then learnDest(c, msg) end
+end
+
 function events.CHAT_MSG_CHANNEL(msg, sender, _, channelName)
-    if ns.cfg.inviteAnywhere or channelName:find("General") then onChat(msg, sender, false) end
+    onChat(msg, sender, ns.cfg.inviteAnywhere or channelName:find("General") ~= nil, false)
 end
 
 function events.CHAT_MSG_SYSTEM(msg)
@@ -185,7 +196,6 @@ function events.TRADE_SHOW()
     trader, tradeMoney = GetUnitName("NPC", true), 0
 end
 
--- Cache the offered gold: it reads 0 again once the trade window closes.
 function events.TRADE_MONEY_CHANGED() tradeMoney = GetTargetTradeMoney() end
 events.TRADE_ACCEPT_UPDATE = events.TRADE_MONEY_CHANGED
 
@@ -196,7 +206,7 @@ function events.UI_INFO_MESSAGE(_, msg)
     c.amount = c.amount + tradeMoney
     if (c.state == "invited" or c.state == "joined") and hasPaid(c) then
         c.state = "paid"
-        whisper(c.name, ns.cfg.paidMsg, c.dest)
+        whisper(c.name, ns.cfg.paidMsg, c.dest or "your city")
     end
     refresh()
 end

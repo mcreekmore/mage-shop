@@ -1,22 +1,20 @@
--- Pure decision logic: no WoW API calls, so tests/test_logic.lua can run it in plain Lua.
 local _, ns = ...
 ns = ns or {}
 
--- Every user setting; MageShop.lua swaps ns.cfg for the saved copy once SavedVariables load.
 ns.DEFAULTS = {
-    minPayment = 0, -- copper; 0 = any amount counts
+    minPayment = 0,
     inviteTimeout = 60,
     payTimeout = 90,
     portalSeconds = 60,
     maxCustomers = 4,
     soundOnInvite = true,
-    inviteAnywhere = false, -- false: skip global channels and kick anyone who joins from another zone
+    inviteAnywhere = false,
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
+    askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first.",
     paidMsg = "Thanks! Casting your portal to %s now.",
 }
 ns.cfg = ns.DEFAULTS
 
--- Each entry: city, portal spell ID, chat keywords. Ironforge last: "if" is an English word, so it only wins when no other city matched.
 ns.DESTS = {
     Alliance = {
         { "Stormwind", 10059, { "sw", "storm", "stormwind" } },
@@ -35,28 +33,53 @@ ns.DESTS = {
 }
 
 local PORTAL_WORDS = { "port", "ports", "portal", "portals", "mage", "tele" }
-local SELLER_WORDS = { "wts", "selling" }
+local REQUEST_WORDS = { "port", "ports", "portal", "portals" }
+local SKIP_WORDS = { "wts", "selling", "ty", "thx", "thanks", "thank" }
 
--- Returns the destination a buyer asked for, or nil. Public chat must also mention a portal.
+local function hasAny(words, list)
+    for _, w in ipairs(list) do
+        if words[w] then return true end
+    end
+    return false
+end
+
 function ns.parse(msg, faction, whispered)
     local words = {}
     for w in msg:lower():gmatch("%a+") do words[w] = true end
-    for _, w in ipairs(SELLER_WORDS) do
-        if words[w] then return nil end
-    end
-    if not whispered then
-        local asked = false
-        for _, w in ipairs(PORTAL_WORDS) do asked = asked or words[w] == true end
-        if not asked then return nil end
-    end
+    if hasAny(words, SKIP_WORDS) then return nil end
+    if not whispered and not hasAny(words, PORTAL_WORDS) then return nil end
     for _, d in ipairs(ns.DESTS[faction] or {}) do
         for _, k in ipairs(d[3]) do
-            if words[k] then return d[1] end
+            if words[k] then return d[1], true end
         end
     end
+    if hasAny(words, REQUEST_WORDS) then return nil, true end
 end
 
--- Spell IDs, not names: this client has no GetSpellInfo, and IDs don't depend on the client language.
+local ORIGIN_WORDS = { from = true, ["in"] = true, at = true }
+
+function ns.parseRoute(msg, faction, here)
+    if not ns.parse(msg, faction, false) then return nil end
+    local city = {}
+    for _, d in ipairs(ns.DESTS[faction] or {}) do
+        for _, k in ipairs(d[3]) do
+            if k ~= "if" then city[k] = d[1] end
+        end
+    end
+    local prev, origin, dest = nil, false, nil
+    for w in msg:lower():gmatch("%a+") do
+        local c = city[w]
+        if c == here then
+            origin = origin or ORIGIN_WORDS[prev] or dest == nil
+        elseif c then
+            if dest and dest ~= c then return nil end
+            dest = c
+        end
+        prev = w
+    end
+    return origin and dest or nil
+end
+
 function ns.portalSpell(faction, dest)
     for _, d in ipairs(ns.DESTS[faction] or {}) do
         if d[1] == dest then return d[2] end
@@ -71,23 +94,21 @@ end
 
 local ACTIVE = { invited = true, joined = true, away = true, paid = true, ported = true }
 
--- One customer per destination, and never while that portal is still open (they'd hop in free).
 function ns.canInvite(customers, dest, now, portalUntil)
     if (portalUntil[dest] or 0) > now then return false end
     local n = 0
     for _, c in ipairs(customers) do
         if ACTIVE[c.state] then
             n = n + 1
-            if c.dest == dest then return false end
+            if dest and c.dest == dest then return false end
         end
     end
     return n < ns.cfg.maxCustomers
 end
 
--- What the big button should do next: cast for a paid customer, else kick a non-payer or a finished one.
 function ns.nextAction(customers, now, portalUntil)
     for _, c in ipairs(customers) do
-        if c.state == "paid" then
+        if c.state == "paid" and c.dest then
             return { macro = "/cast Portal: " .. c.dest, label = "Portal: " .. c.dest }
         end
     end
