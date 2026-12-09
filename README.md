@@ -1,0 +1,25 @@
+# MageShop
+
+A World of Warcraft Classic addon for selling mage portals, pay first.
+
+- Watches whispers, /say, /yell and channels for portal requests and invites the buyer right away.
+- Takes one customer per destination at a time. If someone in the group already wants that city, or its portal is still up, the request is skipped, so nobody can hop through your portal without paying.
+- A single button does the next step: casts the portal once the customer has traded you gold, or kicks someone who hasn't paid or is done.
+- Doesn't print to chat. Customers and their status show in a small panel.
+- Logs every customer. `/ms unpaid` lists the ones who never paid.
+
+## Install
+
+Copy or symlink this folder into `World of Warcraft\<client>\Interface\AddOns\MageShop`. The folder must be named `MageShop` to match the `.toc`.
+
+## Use
+
+- **Open shop** on the panel starts taking requests. It starts closed every login.
+- Click the big button, or bind it with a macro: `/click MageShopButton`.
+- `/ms` shows or hides the panel, `/ms config` opens the settings, `/ms unpaid` shows who didn't pay.
+
+Settings are under Esc > Options > AddOns > MageShop: minimum payment, timeouts, portal duration, group size and both whisper messages.
+
+## Tests
+
+The matching and invite rules live in `Logic.lua`, which doesn't touch the WoW API. Run `lua tests/test_logic.lua` from the repo root.

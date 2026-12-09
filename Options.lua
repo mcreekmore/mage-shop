@@ -1,0 +1,76 @@
+-- Options page under Esc > Options > AddOns. Each field saves on Enter or when you click away.
+local _, ns = ...
+
+local FIELDS = {
+    { key = "minPayment", label = "Minimum payment in gold (0 = any amount)", gold = true },
+    { key = "inviteTimeout", label = "Drop invites not accepted after (seconds)" },
+    { key = "payTimeout", label = "Offer to kick non-payers after (seconds)" },
+    { key = "portalSeconds", label = "Portal lasts (seconds)" },
+    { key = "maxCustomers", label = "Max customers in the group (1-4)", min = 1, max = 4 },
+    { key = "inviteMsg", label = "Invite whisper (%s = city)", text = true },
+    { key = "paidMsg", label = "Payment received whisper (%s = city)", text = true },
+}
+
+local function display(f)
+    local v = ns.cfg[f.key]
+    return f.gold and tostring(v / 10000) or tostring(v)
+end
+
+-- Returns the value to save, or nil to reject the input.
+local function parse(f, text)
+    if f.text then
+        -- Stray % codes would make every whisper error, so test-format it first.
+        if text ~= "" and pcall(string.format, text, "Orgrimmar") then return text end
+        return nil
+    end
+    local n = tonumber(text)
+    if not n or n < (f.min or 0) or (f.max and n > f.max) then return nil end
+    return math.floor(n * (f.gold and 10000 or 1) + 0.5)
+end
+
+local panel = CreateFrame("Frame")
+panel.name = "MageShop"
+
+local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+title:SetPoint("TOPLEFT", 16, -16)
+title:SetText("MageShop")
+
+local y = -50
+for _, f in ipairs(FIELDS) do
+    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("TOPLEFT", 16, y)
+    label:SetText(f.label)
+
+    local box = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    box:SetPoint("TOPLEFT", 22, y - 18)
+    box:SetSize(f.text and 520 or 80, 20)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(255)
+    local function save()
+        local v = parse(f, box:GetText())
+        if v ~= nil then ns.cfg[f.key] = v end
+        box:SetText(display(f)) -- a rejected entry snaps back to the saved value
+        box:ClearFocus()
+    end
+    box:SetScript("OnEnterPressed", save)
+    box:SetScript("OnEditFocusLost", save)
+    box:SetScript("OnEscapePressed", function()
+        box:SetText(display(f))
+        box:ClearFocus()
+    end)
+    f.box = box
+    y = y - 50
+end
+
+panel:SetScript("OnShow", function()
+    for _, f in ipairs(FIELDS) do f.box:SetText(display(f)) end
+end)
+
+if Settings and Settings.RegisterCanvasLayoutCategory then
+    local category = Settings.RegisterCanvasLayoutCategory(panel, panel.name)
+    Settings.RegisterAddOnCategory(category)
+    ns.openOptions = function() Settings.OpenToCategory(category.ID) end
+else
+    InterfaceOptions_AddCategory(panel)
+    ns.openOptions = function() InterfaceOptionsFrame_OpenToCategory(panel) end
+end
