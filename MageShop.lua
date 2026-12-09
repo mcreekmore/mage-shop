@@ -89,9 +89,10 @@ local rows = {}
 for i = 1, 8 do
     local row = CreateFrame("Frame", nil, frame)
     row:SetSize(220, ROW_HEIGHT)
-    row:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -6 - (i - 1) * ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -86 - (i - 1) * ROW_HEIGHT)
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
+        if not self.customer then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         GameTooltip:SetText(self.customer.msg or "", 1, 1, 1, 1, true)
         GameTooltip:Show()

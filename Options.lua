@@ -31,6 +31,7 @@ end
 
 local panel = CreateFrame("Frame")
 panel.name = "MageShop"
+panel:Hide()
 
 local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
