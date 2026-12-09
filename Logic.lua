@@ -9,26 +9,28 @@ ns.DEFAULTS = {
     payTimeout = 90,
     portalSeconds = 60,
     maxCustomers = 4,
+    soundOnInvite = true,
+    inviteAnywhere = false, -- false: skip global channels and kick anyone who joins from another zone
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
     paidMsg = "Thanks! Casting your portal to %s now.",
 }
 ns.cfg = ns.DEFAULTS
 
--- Ironforge last: "if" is an English word, so it only wins when no other city matched.
+-- Each entry: city, portal spell ID, chat keywords. Ironforge last: "if" is an English word, so it only wins when no other city matched.
 ns.DESTS = {
     Alliance = {
-        { "Stormwind", { "sw", "storm", "stormwind" } },
-        { "Darnassus", { "darn", "darna", "darnassus" } },
-        { "Exodar", { "exo", "exodar" } },
-        { "Shattrath", { "shat", "shatt", "shattrath" } },
-        { "Ironforge", { "if", "ironforge" } },
+        { "Stormwind", 10059, { "sw", "storm", "stormwind" } },
+        { "Darnassus", 11419, { "darn", "darna", "darnassus" } },
+        { "Exodar", 32266, { "exo", "exodar" } },
+        { "Shattrath", 33691, { "shat", "shatt", "shattrath" } },
+        { "Ironforge", 11416, { "if", "ironforge" } },
     },
     Horde = {
-        { "Orgrimmar", { "org", "og", "orgri", "orgrimmar" } },
-        { "Undercity", { "uc", "undercity" } },
-        { "Thunder Bluff", { "tb", "thunder", "bluff", "thunderbluff" } },
-        { "Silvermoon", { "smc", "silvermoon" } },
-        { "Shattrath", { "shat", "shatt", "shattrath" } },
+        { "Orgrimmar", 11417, { "org", "og", "orgri", "orgrimmar" } },
+        { "Undercity", 11418, { "uc", "undercity" } },
+        { "Thunder Bluff", 11420, { "tb", "thunder", "bluff", "thunderbluff" } },
+        { "Silvermoon", 32267, { "smc", "silvermoon" } },
+        { "Shattrath", 35717, { "shat", "shatt", "shattrath" } },
     },
 }
 
@@ -48,13 +50,26 @@ function ns.parse(msg, faction, whispered)
         if not asked then return nil end
     end
     for _, d in ipairs(ns.DESTS[faction] or {}) do
-        for _, k in ipairs(d[2]) do
+        for _, k in ipairs(d[3]) do
             if words[k] then return d[1] end
         end
     end
 end
 
-local ACTIVE = { invited = true, joined = true, paid = true, ported = true }
+-- Spell IDs, not names: this client has no GetSpellInfo, and IDs don't depend on the client language.
+function ns.portalSpell(faction, dest)
+    for _, d in ipairs(ns.DESTS[faction] or {}) do
+        if d[1] == dest then return d[2] end
+    end
+end
+
+function ns.portalDest(faction, spellID)
+    for _, d in ipairs(ns.DESTS[faction] or {}) do
+        if d[2] == spellID then return d[1] end
+    end
+end
+
+local ACTIVE = { invited = true, joined = true, away = true, paid = true, ported = true }
 
 -- One customer per destination, and never while that portal is still open (they'd hop in free).
 function ns.canInvite(customers, dest, now, portalUntil)
@@ -77,10 +92,12 @@ function ns.nextAction(customers, now, portalUntil)
         end
     end
     for _, c in ipairs(customers) do
+        local away = c.state == "away"
         local overdue = c.state == "joined" and now - c.t > ns.cfg.payTimeout
         local done = c.state == "ported" and (portalUntil[c.dest] or 0) <= now
-        if overdue or done then
-            return { macro = "/uninvite " .. c.name, label = "Kick " .. c.name .. (overdue and " (no pay)" or " (done)") }
+        if away or overdue or done then
+            local why = away and " (not here)" or overdue and " (no pay)" or " (done)"
+            return { macro = "/uninvite " .. c.name, label = "Kick " .. c.name .. why }
         end
     end
 end

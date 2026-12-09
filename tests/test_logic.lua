@@ -29,7 +29,15 @@ eq(ns.nextAction({ c("a", "Undercity", "joined") }, now, {}), nil, "wait while t
 local late = c("a", "Undercity", "joined")
 late.t = now - ns.cfg.payTimeout - 1
 eq(ns.nextAction({ late }, now, {}).macro, "/uninvite a", "kick non-payer after timeout")
+eq(ns.nextAction({ c("a", "Undercity", "away") }, now, {}).label, "Kick a (not here)", "kick players in another zone")
+eq(ns.canInvite({ c("a", "Undercity", "away") }, "Undercity", now, {}), false, "away player still holds the slot until kicked")
 eq(ns.nextAction({ c("a", "Undercity", "ported") }, now, { Undercity = now + 5 }), nil, "don't kick while portal is up")
 eq(ns.nextAction({ c("a", "Undercity", "ported") }, now, { Undercity = now - 1 }).macro, "/uninvite a", "kick once done")
 
-print("all tests passed")
+
+
+eq(ns.portalSpell("Horde", "Thunder Bluff"), 11420, "TB portal spell id")
+eq(ns.portalSpell("Alliance", "Shattrath"), 33691, "faction-specific Shattrath id")
+eq(ns.portalDest("Horde", 11417), "Orgrimmar", "cast spell id back to a city")
+eq(ns.portalDest("Horde", 133), nil, "non-portal spell")
+print("portal id tests passed")

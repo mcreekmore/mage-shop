@@ -2,7 +2,7 @@
 local _, ns = ...
 
 local FIELDS = {
-    { key = "minPayment", label = "Minimum payment in gold (0 = any amount)", gold = true },
+    { key = "minPayment", label = "Minimum payment in silver (0 = any amount)", silver = true },
     { key = "inviteTimeout", label = "Drop invites not accepted after (seconds)" },
     { key = "payTimeout", label = "Offer to kick non-payers after (seconds)" },
     { key = "portalSeconds", label = "Portal lasts (seconds)" },
@@ -13,7 +13,7 @@ local FIELDS = {
 
 local function display(f)
     local v = ns.cfg[f.key]
-    return f.gold and tostring(v / 10000) or tostring(v)
+    return f.silver and tostring(v / 100) or tostring(v)
 end
 
 -- Returns the value to save, or nil to reject the input.
@@ -25,7 +25,7 @@ local function parse(f, text)
     end
     local n = tonumber(text)
     if not n or n < (f.min or 0) or (f.max and n > f.max) then return nil end
-    return math.floor(n * (f.gold and 10000 or 1) + 0.5)
+    return math.floor(n * (f.silver and 100 or 1) + 0.5)
 end
 
 local panel = CreateFrame("Frame")
@@ -35,7 +35,24 @@ local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
 title:SetText("MageShop")
 
-local y = -50
+local CHECKS = {
+    { key = "inviteAnywhere", label = "Invite from anywhere (watch Trade and global channels, skip the same-zone check)" },
+    { key = "soundOnInvite", label = "Play a sound and flash the taskbar when a buyer is invited" },
+}
+
+local y = -46
+for _, f in ipairs(CHECKS) do
+    local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    check:SetPoint("TOPLEFT", 12, y)
+    check:SetScript("OnClick", function(self) ns.cfg[f.key] = self:GetChecked() end)
+    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    label:SetPoint("LEFT", check, "RIGHT", 4, 0)
+    label:SetText(f.label)
+    f.check = check
+    y = y - 30
+end
+
+y = y - 14
 for _, f in ipairs(FIELDS) do
     local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     label:SetPoint("TOPLEFT", 16, y)
@@ -63,6 +80,7 @@ for _, f in ipairs(FIELDS) do
 end
 
 panel:SetScript("OnShow", function()
+    for _, f in ipairs(CHECKS) do f.check:SetChecked(ns.cfg[f.key]) end
     for _, f in ipairs(FIELDS) do f.box:SetText(display(f)) end
 end)
 

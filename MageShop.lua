@@ -56,10 +56,15 @@ status:SetPoint("TOPLEFT", openButton, "BOTTOMLEFT", 0, -6)
 status:SetWidth(220)
 status:SetJustifyH("LEFT")
 
+-- Own formatter: this client has no GetCoinTextureString.
+local function coins(copper)
+    return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
+end
+
 local function updateUI(now)
     local lines = {}
     for _, c in ipairs(customers) do
-        local paid = c.amount > 0 and ("  " .. GetCoinTextureString(c.amount)) or ""
+        local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
         lines[#lines + 1] = ("%s - %s - %s%s"):format(c.name, c.dest, c.state, paid)
     end
     status:SetText(#lines > 0 and table.concat(lines, "\n") or "No customers")
@@ -77,6 +82,16 @@ local function refresh()
         local c = customers[i]
         if c.state == "invited" and now - c.t > ns.cfg.inviteTimeout then finish(c, "no-show") end
     end
+    if not ns.cfg.inviteAnywhere then
+        -- ponytail: party map lookups can return nil briefly after joining; the 5s ticker retries.
+        local here = C_Map.GetBestMapForUnit("player")
+        for i = 1, GetNumSubgroupMembers() do
+            local unit = "party" .. i
+            local c = find(GetUnitName(unit, true))
+            local there = C_Map.GetBestMapForUnit(unit)
+            if c and c.state == "joined" and here and there and there ~= here then c.state = "away" end
+        end
+    end
     updateUI(now)
 end
 
@@ -90,13 +105,17 @@ local function onChat(msg, sender, whispered)
     sender = Ambiguate(sender, "none")
     if sender == UnitName("player") or find(sender) then return end
     local dest = ns.parse(msg, faction, whispered)
-    -- ponytail: name lookup only resolves spells you know, which filters out cities you can't port to yet.
-    if not dest or not GetSpellInfo("Portal: " .. dest) then return end
+    if not dest or not IsSpellKnown(ns.portalSpell(faction, dest)) then return end
     -- Busy with this destination (or its portal is still up): skip the request entirely.
     if not ns.canInvite(customers, dest, time(), portalUntil) then return end
     customers[#customers + 1] = { name = sender, dest = dest, state = "invited", amount = 0, t = time() }
     if C_PartyInfo and C_PartyInfo.InviteUnit then C_PartyInfo.InviteUnit(sender) else InviteUnit(sender) end
     whisper(sender, ns.cfg.inviteMsg, dest)
+    -- Ready-check sound on the Master channel plus a taskbar flash, so you notice while tabbed out.
+    if ns.cfg.soundOnInvite then
+        PlaySound(8960, "Master")
+        if FlashClientIcon then FlashClientIcon() end
+    end
     refresh()
 end
 
@@ -129,7 +148,10 @@ events.PLAYER_REGEN_ENABLED = refresh
 function events.CHAT_MSG_WHISPER(msg, sender) onChat(msg, sender, true) end
 function events.CHAT_MSG_SAY(msg, sender) onChat(msg, sender, false) end
 events.CHAT_MSG_YELL = events.CHAT_MSG_SAY
-events.CHAT_MSG_CHANNEL = events.CHAT_MSG_SAY
+-- Only General is per-zone; Trade is shared by every capital, so its buyers may be in another city.
+function events.CHAT_MSG_CHANNEL(msg, sender, _, channelName)
+    if ns.cfg.inviteAnywhere or channelName:find("General") then onChat(msg, sender, false) end
+end
 
 function events.CHAT_MSG_SYSTEM(msg)
     for _, p in ipairs(NO_INVITE) do
@@ -153,7 +175,7 @@ function events.GROUP_ROSTER_UPDATE()
             if c.state == "invited" then c.state, c.t = "joined", now end
             c.inGroup = true
         elseif c.inGroup then
-            finish(c, hasPaid(c) and "paid" or "unpaid")
+            finish(c, c.state == "away" and "not-here" or hasPaid(c) and "paid" or "unpaid")
         end
     end
     refresh()
@@ -181,8 +203,7 @@ end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
     if unit ~= "player" then return end
-    -- ponytail: English client only; match on spell IDs if you ever play a localized client.
-    local dest = (GetSpellInfo(spellID) or ""):match("^Portal: (.+)$")
+    local dest = ns.portalDest(faction, spellID)
     if not dest then return end
     portalUntil[dest] = time() + ns.cfg.portalSeconds
     for _, c in ipairs(customers) do
