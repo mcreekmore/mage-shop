@@ -33,25 +33,34 @@ local panel = CreateFrame("Frame")
 panel.name = "MageShop"
 panel:Hide()
 
-local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
+local scroll = CreateFrame("ScrollFrame", nil, panel, "UIPanelScrollFrameTemplate")
+scroll:SetPoint("TOPLEFT", 0, -4)
+scroll:SetPoint("BOTTOMRIGHT", -28, 4)
+local content = CreateFrame("Frame", nil, scroll)
+content:SetSize(600, 1)
+scroll:SetScrollChild(content)
+scroll:SetScript("OnSizeChanged", function(self, w) content:SetWidth(w) end)
+
+local title = content:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 title:SetPoint("TOPLEFT", 16, -16)
 title:SetText("MageShop")
 
-local profitText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+local profitText = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 profitText:SetPoint("TOPLEFT", 16, -42)
 
 local CHECKS = {
     { key = "inviteAnywhere", label = "Invite from anywhere (any Trade or global request, skip the same-zone check)" },
     { key = "soundOnInvite", label = "Play a sound and flash the taskbar when a buyer is invited" },
     { key = "showProfit", label = "Show profit on the panel" },
+    { key = "markSelf", label = "Mark yourself with a star on your first portal or kick click in a new party" },
 }
 
 local y = -66
 for _, f in ipairs(CHECKS) do
-    local check = CreateFrame("CheckButton", nil, panel, "UICheckButtonTemplate")
+    local check = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
     check:SetPoint("TOPLEFT", 12, y)
     check:SetScript("OnClick", function(self) ns.cfg[f.key] = self:GetChecked() end)
-    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    local label = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     label:SetPoint("LEFT", check, "RIGHT", 4, 0)
     label:SetText(f.label)
     f.check = check
@@ -60,10 +69,10 @@ end
 
 y = y - 14
 
-local banTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+local banTitle = content:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 banTitle:SetPoint("TOPLEFT", 400, y)
 banTitle:SetText("Banned players")
-local banEmpty = panel:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+local banEmpty = content:CreateFontString(nil, "ARTWORK", "GameFontDisable")
 banEmpty:SetPoint("TOPLEFT", banTitle, "BOTTOMLEFT", 0, -8)
 banEmpty:SetText("Nobody")
 
@@ -71,7 +80,7 @@ local BAN_ROWS = 12
 local banRows = {}
 local showBans
 for i = 1, BAN_ROWS do
-    local row = CreateFrame("Frame", nil, panel)
+    local row = CreateFrame("Frame", nil, content)
     row:SetSize(220, 22)
     row:SetPoint("TOPLEFT", banTitle, "BOTTOMLEFT", 0, -4 - (i - 1) * 22)
     row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -104,11 +113,11 @@ function showBans()
 end
 
 for _, f in ipairs(FIELDS) do
-    local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    local label = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     label:SetPoint("TOPLEFT", 16, y)
     label:SetText(f.label)
 
-    local box = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
+    local box = CreateFrame("EditBox", nil, content, "InputBoxTemplate")
     box:SetPoint("TOPLEFT", 22, y - 18)
     box:SetSize(f.text and 520 or 80, 20)
     box:SetAutoFocus(false)
@@ -128,6 +137,8 @@ for _, f in ipairs(FIELDS) do
     f.box = box
     y = y - 50
 end
+
+content:SetHeight(-y + 20)
 
 panel:SetScript("OnShow", function()
     showBans()

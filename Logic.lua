@@ -11,6 +11,7 @@ ns.DEFAULTS = {
     soundOnInvite = true,
     inviteAnywhere = false,
     showProfit = true,
+    markSelf = true,
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
     askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first.",
     paidMsg = "Thanks! Casting your portal to %s now.",

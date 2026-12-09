@@ -3,6 +3,7 @@ local ADDON, ns = ...
 local customers, portalUntil = {}, {}
 local isOpen, faction = false, nil
 local trader, tradeMoney = nil, 0
+local starDone = false
 
 local function find(name)
     for i, c in ipairs(customers) do
@@ -182,6 +183,10 @@ end
 
 local function updateUI(now)
     if InCombatLockdown() then return end
+    local star = ""
+    if ns.cfg.markSelf and not starDone and IsInGroup() and UnitIsGroupLeader("player") then
+        star = "/tm [@player] 1\n"
+    end
     local extra = ns.cfg.showProfit and 14 or 0
     local top = -86 - extra
     status:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, top)
@@ -216,7 +221,7 @@ local function updateUI(now)
             local canCast = c.dest ~= nil and not left
             row.cast:SetShown(canCast)
             if canCast then
-                row.cast:SetAttribute("macrotext", "/cast Portal: " .. c.dest)
+                row.cast:SetAttribute("macrotext", star .. "/cast Portal: " .. c.dest)
                 row.cast.icon:SetTexture(spellIcon(ns.portalSpell(faction, c.dest)))
                 row.cast.icon:SetDesaturated(not hasPaid(c))
             end
@@ -232,7 +237,7 @@ local function updateUI(now)
     openButton:SetText(isOpen and "Close shop" or "Open shop")
     frame:SetHeight(10 - math.min(y, top - status:GetStringHeight()))
     local a = ns.nextAction(customers, now, portalUntil, isLeader())
-    button:SetAttribute("macrotext", a and a.macro or "")
+    button:SetAttribute("macrotext", a and (star .. a.macro) or "")
     button:SetText(a and a.label or "Waiting")
 end
 
@@ -342,7 +347,16 @@ function events.CHAT_MSG_SYSTEM(msg)
     refresh()
 end
 
+local function starClicked(self)
+    if not (self:GetAttribute("macrotext") or ""):find("^/tm ") then return end
+    starDone = true
+    refresh()
+end
+button:HookScript("PostClick", starClicked)
+for _, row in ipairs(rows) do row.cast:HookScript("PostClick", starClicked) end
+
 function events.GROUP_ROSTER_UPDATE()
+    if not IsInGroup() then starDone = false end
     local party, now = {}, time()
     for i = 1, GetNumSubgroupMembers() do
         local n = GetUnitName("party" .. i, true)
