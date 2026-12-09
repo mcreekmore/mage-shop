@@ -10,6 +10,7 @@ local FIELDS = {
     { key = "inviteMsg", label = "Invite whisper (%s = city)", text = true },
     { key = "askMsg", label = "Invite whisper when they didn't name a city (no %s)", text = true, noArgs = true },
     { key = "paidMsg", label = "Payment received whisper (%s = city)", text = true },
+    { key = "partyMsg", label = "Party message when you start casting a portal (%s = city)", text = true },
 }
 
 local function display(f)
@@ -52,6 +53,7 @@ local CHECKS = {
     { key = "inviteAnywhere", label = "Invite from anywhere (any Trade or global request, skip the same-zone check)" },
     { key = "soundOnInvite", label = "Play a sound and flash the taskbar when a buyer is invited" },
     { key = "showProfit", label = "Show profit on the panel" },
+    { key = "announceCast", label = "Tell the party which portal you're casting" },
     { key = "markSelf", label = "Mark yourself with a star on your first portal or kick click in a new party" },
 }
 

@@ -12,8 +12,10 @@ ns.DEFAULTS = {
     inviteAnywhere = false,
     showProfit = true,
     markSelf = true,
+    announceCast = true,
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
     askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first.",
+    partyMsg = "Casting a portal to %s. If you asked for a different city, please wait for yours.",
     paidMsg = "Thanks! Casting your portal to %s now.",
 }
 ns.cfg = ns.DEFAULTS
@@ -37,6 +39,7 @@ ns.DESTS = {
 
 local PORTAL_WORDS = { "port", "ports", "portal", "portals", "mage", "tele" }
 local REQUEST_WORDS = { "port", "ports", "portal", "portals" }
+local BUY_WORDS = { "wtb", "lf", "lfm", "need", "want", "buy", "buying", "can", "could", "pls", "plz", "please", "any", "anyone", "sell", "how", "get", "me" }
 local SKIP_WORDS = { "wts", "selling", "ty", "thx", "thanks", "thank" }
 
 local function hasAny(words, list)
@@ -48,7 +51,11 @@ end
 
 function ns.parse(msg, faction, whispered)
     local words = {}
-    for w in msg:lower():gmatch("%a+") do words[w] = true end
+    local count = 0
+    for w in msg:lower():gmatch("%a+") do
+        if not words[w] then count = count + 1 end
+        words[w] = true
+    end
     if hasAny(words, SKIP_WORDS) then return nil end
     if not whispered and not hasAny(words, PORTAL_WORDS) then return nil end
     for _, d in ipairs(ns.DESTS[faction] or {}) do
@@ -56,7 +63,7 @@ function ns.parse(msg, faction, whispered)
             if words[k] then return d[1], true end
         end
     end
-    if hasAny(words, REQUEST_WORDS) then return nil, true end
+    if hasAny(words, REQUEST_WORDS) and (hasAny(words, BUY_WORDS) or count == 1) then return nil, true end
 end
 
 local ORIGIN_WORDS = { from = true, ["in"] = true, at = true }
@@ -98,7 +105,9 @@ end
 local ACTIVE = { invited = true, pending = true, joined = true, away = true, paid = true, ported = true }
 
 function ns.canInvite(customers, dest, now, portalUntil)
-    if (portalUntil[dest] or 0) > now then return false end
+    for _, untilT in pairs(portalUntil) do
+        if untilT > now then return false end
+    end
     local n = 0
     for _, c in ipairs(customers) do
         if ACTIVE[c.state] then

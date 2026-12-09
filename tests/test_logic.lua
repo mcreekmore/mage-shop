@@ -109,3 +109,12 @@ eq(ns.payMark({ state = "paid", amount = 100 }), "paid", "paid")
 eq(ns.payMark({ state = "left", amount = 50 }), "left", "left without paying")
 ns.cfg = ns.DEFAULTS
 print("pay mark tests passed")
+
+eq(select(2, ns.parse("is that your port?", "Horde", true)), nil, "question about a portal isn't a request")
+eq(select(2, ns.parse("nice port", "Horde", false)), nil, "comment about a portal isn't a request")
+eq(select(2, ns.parse("can i get a port", "Horde", true)), true, "asking for a port")
+eq(select(2, ns.parse("lf portal", "Horde", false)), true, "lf portal")
+eq(select(2, ns.parse("port?", "Horde", true)), true, "bare port whisper")
+eq(ns.canInvite({}, nil, now, { Orgrimmar = now + 10 }), false, "no city while a portal is open")
+eq(ns.canInvite({}, "Thunder Bluff", now, { Orgrimmar = now + 10 }), false, "nobody new while any portal is open")
+print("intent tests passed")

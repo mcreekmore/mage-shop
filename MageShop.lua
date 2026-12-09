@@ -394,6 +394,12 @@ function events.UI_INFO_MESSAGE(_, msg)
     refresh()
 end
 
+function events.UNIT_SPELLCAST_START(unit, _, spellID)
+    if unit ~= "player" or not ns.cfg.announceCast or not IsInGroup() then return end
+    local dest = ns.portalDest(faction, spellID)
+    if dest then SendChatMessage(ns.cfg.partyMsg:format(dest), "PARTY") end
+end
+
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
     if unit ~= "player" then return end
     local dest = ns.portalDest(faction, spellID)
