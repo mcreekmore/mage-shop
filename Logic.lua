@@ -154,6 +154,15 @@ function ns.coins(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
+function ns.hasPaid(c)
+    return c.amount > 0 and c.amount >= ns.cfg.minPayment
+end
+
+function ns.payMark(c)
+    if c.state == "left" then return "left" end
+    return ns.hasPaid(c) and "paid" or "-"
+end
+
 function ns.outcome(c, paid)
     if paid then return "paid" end
     if c.state == "away" then return "not-here" end

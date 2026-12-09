@@ -101,3 +101,11 @@ eq(ns.sumDays(profit, noon, 2), 500, "missing day counts as 0")
 eq(ns.sumDays(profit, noon, 7), 1500, "last 7 days")
 eq(ns.coins(12345), "1g 23s 45c", "coin format")
 print("profit tests passed")
+
+ns.cfg = { minPayment = 100 }
+eq(ns.payMark({ state = "joined", amount = 0 }), "-", "not paid yet")
+eq(ns.payMark({ state = "joined", amount = 50 }), "-", "below minimum")
+eq(ns.payMark({ state = "paid", amount = 100 }), "paid", "paid")
+eq(ns.payMark({ state = "left", amount = 50 }), "left", "left without paying")
+ns.cfg = ns.DEFAULTS
+print("pay mark tests passed")

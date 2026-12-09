@@ -10,9 +10,7 @@ local function find(name)
     end
 end
 
-local function hasPaid(c)
-    return c.amount > 0 and c.amount >= ns.cfg.minPayment
-end
+local hasPaid = ns.hasPaid
 
 local function whisper(name, fmt, ...)
     SendChatMessage(fmt:format(...), "WHISPER", nil, name)
@@ -23,7 +21,7 @@ local refresh
 local function finish(c, outcome)
     local _, i = find(c.name)
     if not i then return end
-    table.remove(customers, i)
+    if outcome == "unpaid" then c.state, c.inGroup = "left", false else table.remove(customers, i) end
     local log = MageShopDB.log
     log[#log + 1] = { name = c.name, dest = c.dest, amount = c.amount, outcome = outcome, t = time() }
     if #log > 1000 then table.remove(log, 1) end
@@ -86,12 +84,25 @@ local function kickMacro(c)
     return isLeader() and ("/uninvite " .. c.name) or "/leave"
 end
 
+local function dismiss(c)
+    local _, i = find(c.name)
+    if i then table.remove(customers, i) end
+    refresh()
+end
+
 local function removeCustomer(c)
+    if c and c.state == "left" then return dismiss(c) end
     if not c or c.removed then return end
     c.removed = true
     if not c.inGroup then finish(c, ns.outcome(c, hasPaid(c))) end
     refresh()
 end
+
+local MARKS = {
+    ["-"] = "|cff888888-|r",
+    paid = "|TInterface\\RaidFrame\\ReadyCheck-Ready:12|t",
+    left = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:12|t",
+}
 
 local ROW_HEIGHT = 30
 local rows = {}
@@ -129,36 +140,76 @@ for i = 1, 8 do
     row.x:RegisterForClicks("AnyUp", "AnyDown")
     row.x:SetScript("PostClick", function() removeCustomer(row.customer) end)
 
+    row.ban = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.ban:SetSize(34, 18)
+    row.ban:SetPoint("RIGHT", row.x, "LEFT", -2, 0)
+    row.ban:SetText("Ban")
+    row.ban:SetScript("OnClick", function()
+        local c = row.customer
+        if not c then return end
+        MageShopDB.banned[c.name] = true
+        dismiss(c)
+    end)
+
     row:Hide()
     rows[i] = row
 end
 
+local HEADER_HEIGHT = 16
+local SECTIONS = {
+    { title = "Pending", states = { invited = true, pending = true } },
+    { title = "In group", states = { joined = true, away = true, paid = true, ported = true } },
+    { title = "Didn't pay", states = { left = true } },
+}
+for _, sec in ipairs(SECTIONS) do
+    sec.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    sec.header:SetText(sec.title)
+end
+
 local function updateUI(now)
     if InCombatLockdown() then return end
-    local shown = 0
     local extra = ns.cfg.showProfit and 14 or 0
-    status:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -86 - extra)
+    local top = -86 - extra
+    status:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, top)
+    local y, used = top, 0
+    for _, sec in ipairs(SECTIONS) do
+        local any = false
+        for _, c in ipairs(customers) do
+            if sec.states[c.state] and used < #rows then
+                if not any then
+                    sec.header:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, y)
+                    y, any = y - HEADER_HEIGHT, true
+                end
+                used = used + 1
+                rows[used].customer = c
+                rows[used]:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, y)
+                y = y - ROW_HEIGHT
+            end
+        end
+        sec.header:SetShown(any)
+    end
     for i, row in ipairs(rows) do
-        row:SetPoint("TOPLEFT", frame, "TOPLEFT", 10, -86 - extra - (i - 1) * ROW_HEIGHT)
-        local c = customers[i]
+        local c = i <= used and row.customer or nil
         row.customer = c
         if c then
-            shown = i
             local paid = c.amount > 0 and ("  " .. coins(c.amount)) or ""
-            row.top:SetText(("%s - %s - %s%s"):format(c.name, c.dest or "where?", c.state, paid))
+            local left = c.state == "left"
+            row.top:SetText(("%s %s - %s - %s%s"):format(MARKS[ns.payMark(c)], c.name, c.dest or "where?", c.state, paid))
+            row.top:SetPoint("RIGHT", left and -60 or -22, 0)
+            row.ban:SetShown(left)
             row.msg:SetText(c.msg or "")
             row.x:SetAttribute("macrotext", kickMacro(c))
         end
         row:SetShown(c ~= nil)
     end
-    status:SetShown(shown == 0)
+    status:SetShown(used == 0)
     runeText:SetText(("Runes of Portals: %d"):format(runes or 0))
     if (runes or 0) <= ns.cfg.runeWarn then runeText:SetTextColor(1, 0.2, 0.2) else runeText:SetTextColor(1, 1, 1) end
     local p = MageShopDB.profit
     profitText:SetText(("Today: %s  Total: %s"):format(coins(ns.sumDays(p, now, 1)), coins(p.total)))
     profitText:SetShown(ns.cfg.showProfit)
     openButton:SetText(isOpen and "Close shop" or "Open shop")
-    frame:SetHeight(96 + extra + math.max(shown * ROW_HEIGHT, status:GetStringHeight()))
+    frame:SetHeight(10 - math.min(y, top - status:GetStringHeight()))
     local a = ns.nextAction(customers, now, portalUntil, isLeader())
     button:SetAttribute("macrotext", a and a.macro or "")
     button:SetText(a and a.label or "Waiting")
@@ -201,7 +252,7 @@ local function onChat(msg, sender, nearby, whispered)
     sender = Ambiguate(sender, "none")
     local existing = find(sender)
     if existing then return learnDest(existing, msg) end
-    if not isOpen or sender == UnitName("player") then return end
+    if not isOpen or sender == UnitName("player") or MageShopDB.banned[sender] then return end
     local dest, asked = ns.parseRoute(msg, faction, GetRealZoneText()), false
     if not dest and nearby then dest, asked = ns.parse(msg, faction, whispered) end
     dest = sellable(dest)
@@ -229,6 +280,7 @@ function events.ADDON_LOADED(name)
     MageShopDB = MageShopDB or { log = {} }
     MageShopDB.cfg = MageShopDB.cfg or {}
     MageShopDB.profit = MageShopDB.profit or { days = {}, total = 0 }
+    MageShopDB.banned = MageShopDB.banned or {}
     for k, v in pairs(ns.DEFAULTS) do
         if MageShopDB.cfg[k] == nil then MageShopDB.cfg[k] = v end
     end
@@ -335,6 +387,15 @@ SlashCmdList.MAGESHOP = function(arg)
             end
         end
         if shown == 0 then print("MageShop: nobody has skipped paying.") end
+    elseif arg == "banned" then
+        local names = {}
+        for name in pairs(MageShopDB.banned) do names[#names + 1] = name end
+        table.sort(names)
+        print("MageShop banned: " .. (#names > 0 and table.concat(names, ", ") or "nobody"))
+    elseif arg:match("^unban ") then
+        local name = arg:sub(7)
+        print(MageShopDB.banned[name] and ("MageShop: unbanned " .. name) or ("MageShop: " .. name .. " isn't banned"))
+        MageShopDB.banned[name] = nil
     elseif arg == "config" then
         ns.openOptions()
     elseif not InCombatLockdown() then

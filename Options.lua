@@ -59,6 +59,50 @@ for _, f in ipairs(CHECKS) do
 end
 
 y = y - 14
+
+local banTitle = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+banTitle:SetPoint("TOPLEFT", 400, y)
+banTitle:SetText("Banned players")
+local banEmpty = panel:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+banEmpty:SetPoint("TOPLEFT", banTitle, "BOTTOMLEFT", 0, -8)
+banEmpty:SetText("Nobody")
+
+local BAN_ROWS = 12
+local banRows = {}
+local showBans
+for i = 1, BAN_ROWS do
+    local row = CreateFrame("Frame", nil, panel)
+    row:SetSize(220, 22)
+    row:SetPoint("TOPLEFT", banTitle, "BOTTOMLEFT", 0, -4 - (i - 1) * 22)
+    row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    row.name:SetPoint("LEFT")
+    row.name:SetPoint("RIGHT", -64, 0)
+    row.name:SetJustifyH("LEFT")
+    row.name:SetWordWrap(false)
+    row.unban = CreateFrame("Button", nil, row, "UIPanelButtonTemplate")
+    row.unban:SetSize(60, 20)
+    row.unban:SetPoint("RIGHT")
+    row.unban:SetText("Unban")
+    row.unban:SetScript("OnClick", function()
+        MageShopDB.banned[row.player] = nil
+        showBans()
+    end)
+    banRows[i] = row
+end
+
+function showBans()
+    local names = {}
+    for name in pairs(MageShopDB.banned) do names[#names + 1] = name end
+    table.sort(names)
+    for i, row in ipairs(banRows) do
+        row.player = names[i]
+        row.name:SetText(i == BAN_ROWS and #names > BAN_ROWS and ("+%d more, see /ms banned"):format(#names - i + 1) or names[i] or "")
+        row.unban:SetShown(names[i] ~= nil and not (i == BAN_ROWS and #names > BAN_ROWS))
+        row:SetShown(names[i] ~= nil)
+    end
+    banEmpty:SetShown(#names == 0)
+end
+
 for _, f in ipairs(FIELDS) do
     local label = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     label:SetPoint("TOPLEFT", 16, y)
@@ -86,6 +130,7 @@ for _, f in ipairs(FIELDS) do
 end
 
 panel:SetScript("OnShow", function()
+    showBans()
     local p, now = MageShopDB.profit, time()
     profitText:SetText(("Profit  -  Today: %s    Last 7 days: %s    Total: %s"):format(
         ns.coins(ns.sumDays(p, now, 1)), ns.coins(ns.sumDays(p, now, 7)), ns.coins(p.total)))
