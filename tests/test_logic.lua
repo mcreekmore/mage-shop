@@ -66,3 +66,9 @@ eq(ns.canInvite({ unknown }, "Orgrimmar", now, {}), true, "unknown city doesn't 
 local paidUnknown = c("u", nil, "paid")
 eq(ns.nextAction({ paidUnknown }, now, {}), nil, "can't cast until they say where")
 print("unknown destination tests passed")
+
+eq(ns.runeAlert(6, 5, 5), true, "dropped to the threshold")
+eq(ns.runeAlert(5, 4, 5), false, "already low, don't repeat")
+eq(ns.runeAlert(nil, 3, 5), false, "first reading at login")
+eq(ns.runeAlert(4, 10, 5), false, "restocked")
+print("rune tests passed")

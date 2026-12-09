@@ -49,13 +49,28 @@ local openButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
 openButton:SetSize(220, 22)
 openButton:SetPoint("TOP", button, "BOTTOM", 0, -4)
 
+local runeText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+runeText:SetPoint("TOPLEFT", openButton, "BOTTOMLEFT", 0, -6)
+
 local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-status:SetPoint("TOPLEFT", openButton, "BOTTOMLEFT", 0, -6)
+status:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -6)
 status:SetWidth(220)
 status:SetJustifyH("LEFT")
 
 local function coins(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
+end
+
+local RUNE_OF_PORTALS = 17032
+local runes
+
+local function countRunes()
+    local count = (C_Item and C_Item.GetItemCount or GetItemCount)(RUNE_OF_PORTALS)
+    if ns.runeAlert(runes, count, ns.cfg.runeWarn) then
+        PlaySound(8960, "Master")
+        UIErrorsFrame:AddMessage(("Low on Runes of Portals: %d left"):format(count), 1, 0.2, 0.2)
+    end
+    runes = count
 end
 
 local function updateUI(now)
@@ -65,9 +80,11 @@ local function updateUI(now)
         lines[#lines + 1] = ("%s - %s - %s%s"):format(c.name, c.dest or "where?", c.state, paid)
     end
     status:SetText(#lines > 0 and table.concat(lines, "\n") or "No customers")
+    runeText:SetText(("Runes of Portals: %d"):format(runes or 0))
+    if (runes or 0) <= ns.cfg.runeWarn then runeText:SetTextColor(1, 0.2, 0.2) else runeText:SetTextColor(1, 1, 1) end
     openButton:SetText(isOpen and "Close shop" or "Open shop")
     if InCombatLockdown() then return end
-    frame:SetHeight(76 + status:GetStringHeight())
+    frame:SetHeight(96 + status:GetStringHeight())
     local a = ns.nextAction(customers, now, portalUntil)
     button:SetAttribute("macrotext", a and a.macro or "")
     button:SetText(a and a.label or "Waiting")
@@ -146,11 +163,17 @@ end
 
 function events.PLAYER_LOGIN()
     faction = UnitFactionGroup("player")
+    countRunes()
     C_Timer.NewTicker(5, refresh)
     refresh()
 end
 
 events.PLAYER_REGEN_ENABLED = refresh
+
+function events.BAG_UPDATE_DELAYED()
+    countRunes()
+    refresh()
+end
 
 function events.CHAT_MSG_WHISPER(msg, sender) onChat(msg, sender, true, true) end
 function events.CHAT_MSG_SAY(msg, sender) onChat(msg, sender, true, false) end

@@ -7,6 +7,7 @@ ns.DEFAULTS = {
     payTimeout = 90,
     portalSeconds = 60,
     maxCustomers = 4,
+    runeWarn = 5,
     soundOnInvite = true,
     inviteAnywhere = false,
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
@@ -121,6 +122,10 @@ function ns.nextAction(customers, now, portalUntil)
             return { macro = "/uninvite " .. c.name, label = "Kick " .. c.name .. why }
         end
     end
+end
+
+function ns.runeAlert(before, after, threshold)
+    return before ~= nil and before > threshold and after <= threshold
 end
 
 return ns

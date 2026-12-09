@@ -5,6 +5,7 @@ local FIELDS = {
     { key = "inviteTimeout", label = "Drop invites not accepted after (seconds)" },
     { key = "payTimeout", label = "Offer to kick non-payers after (seconds)" },
     { key = "portalSeconds", label = "Portal lasts (seconds)" },
+    { key = "runeWarn", label = "Warn when Runes of Portals are at or below" },
     { key = "maxCustomers", label = "Max customers in the group (1-4)", min = 1, max = 4 },
     { key = "inviteMsg", label = "Invite whisper (%s = city)", text = true },
     { key = "askMsg", label = "Invite whisper when they didn't name a city (no %s)", text = true, noArgs = true },
