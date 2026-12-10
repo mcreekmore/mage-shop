@@ -3,7 +3,8 @@
 ## Notes: Queues, invites and takes payment up front for mage portals.
 ## SavedVariables: MageShopDB
 
-Logic.lua
+Core/Logic.lua
+Portals/Logic.lua
 MageShop.lua
-Options.lua
+Core/Options.lua
 Debug.lua

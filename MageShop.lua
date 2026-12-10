@@ -89,7 +89,7 @@ local runes
 
 local function countRunes()
     local count = (C_Item and C_Item.GetItemCount or GetItemCount)(RUNE_OF_PORTALS)
-    if ns.runeAlert(runes, count, ns.cfg.runeWarn) then
+    if ns.portal.runeAlert(runes, count, ns.cfg.runeWarn) then
         PlaySound(8960, "Master")
         UIErrorsFrame:AddMessage(("Low on Runes of Portals: %d left"):format(count), 1, 0.2, 0.2)
     end
@@ -247,7 +247,7 @@ local function updateUI(now)
             row.cast:SetShown(canCast)
             if canCast then
                 row.cast:SetAttribute("macrotext", star .. "/cast Portal: " .. c.dest)
-                row.cast.icon:SetTexture(spellIcon(ns.portalSpell(faction, c.dest)))
+                row.cast.icon:SetTexture(spellIcon(ns.portal.spell(faction, c.dest)))
                 row.cast.icon:SetDesaturated(not hasPaid(c))
             end
         end
@@ -295,12 +295,12 @@ openButton:SetScript("OnClick", function()
 end)
 
 local function sellable(dest)
-    if dest and dest ~= GetRealZoneText() and IsSpellKnown(ns.portalSpell(faction, dest)) then return dest end
+    if dest and dest ~= GetRealZoneText() and IsSpellKnown(ns.portal.spell(faction, dest)) then return dest end
 end
 
 local function learnDest(c, msg)
     if c.dest then return end
-    c.dest = sellable((ns.parse(msg, faction, true)))
+    c.dest = sellable((ns.portal.parse(msg, faction, true)))
     if c.dest then refresh() end
 end
 
@@ -309,8 +309,8 @@ local function onChat(msg, sender, nearby, whispered)
     local existing = find(sender)
     if existing then return learnDest(existing, msg) end
     if not isOpen or sender == UnitName("player") or MageShopDB.banned[sender] then return end
-    local dest, asked = ns.parseRoute(msg, faction, GetRealZoneText()), false
-    if not dest and nearby then dest, asked = ns.parse(msg, faction, whispered) end
+    local dest, asked = ns.portal.parseRoute(msg, faction, GetRealZoneText()), false
+    if not dest and nearby then dest, asked = ns.portal.parse(msg, faction, whispered) end
     dest = sellable(dest)
     if not dest and not asked then return end
     if not ns.canInvite(customers, dest, time(), portalUntil) then return end
@@ -433,13 +433,13 @@ end
 
 function events.UNIT_SPELLCAST_START(unit, _, spellID)
     if unit ~= "player" or not ns.cfg.announceCast or not IsInGroup() then return end
-    local dest = ns.portalDest(faction, spellID)
+    local dest = ns.portal.dest(faction, spellID)
     if dest then SendChatMessage(ns.cfg.partyMsg:format(dest), "PARTY") end
 end
 
 function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
     if unit ~= "player" then return end
-    local dest = ns.portalDest(faction, spellID)
+    local dest = ns.portal.dest(faction, spellID)
     if not dest then return end
     portalUntil[dest] = time() + ns.cfg.portalSeconds
     for _, c in ipairs(customers) do
