@@ -6,3 +6,4 @@
 Logic.lua
 MageShop.lua
 Options.lua
+Debug.lua
