@@ -35,25 +35,43 @@ frame:SetClampedToScreen(true)
 frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
-frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", function(self)
+frame:SetResizable(true)
+if frame.SetResizeBounds then frame:SetResizeBounds(240, 0, 800, 2000) else frame:SetMinResize(240, 0); frame:SetMaxResize(800, 2000) end
+local function stopAndSave(self)
     self:StopMovingOrSizing()
     local point, _, relPoint, x, y = self:GetPoint()
     MageShopDB.pos = { point, relPoint, x, y }
-end)
+    MageShopDB.width = self:GetWidth()
+end
+frame:SetScript("OnDragStart", frame.StartMoving)
+frame:SetScript("OnDragStop", stopAndSave)
+
+-- width only: the height fits the customer list on its own
+local grip = CreateFrame("Button", nil, frame)
+grip:SetSize(14, 14)
+grip:SetPoint("BOTTOMRIGHT", -1, 1)
+grip:SetFrameLevel(frame:GetFrameLevel() + 10)
+grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+-- the panel holds secure buttons, so it can't be resized in combat
+grip:SetScript("OnMouseDown", function() if not InCombatLockdown() then frame:StartSizing("RIGHT") end end)
+grip:SetScript("OnMouseUp", function() stopAndSave(frame) end)
 local bg = frame:CreateTexture(nil, "BACKGROUND")
 bg:SetAllPoints()
 bg:SetColorTexture(0, 0, 0, 0.6)
 
 local button = CreateFrame("Button", "MageShopButton", frame, "SecureActionButtonTemplate,UIPanelButtonTemplate")
-button:SetSize(220, 28)
-button:SetPoint("TOP", 0, -8)
+button:SetHeight(28)
+button:SetPoint("TOPLEFT", 10, -8)
+button:SetPoint("TOPRIGHT", -10, -8)
 button:SetAttribute("type", "macro")
 button:RegisterForClicks("AnyUp", "AnyDown")
 
 local openButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-openButton:SetSize(220, 22)
-openButton:SetPoint("TOP", button, "BOTTOM", 0, -4)
+openButton:SetHeight(22)
+openButton:SetPoint("TOPLEFT", button, "BOTTOMLEFT", 0, -4)
+openButton:SetPoint("TOPRIGHT", button, "BOTTOMRIGHT", 0, -4)
 
 local runeText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 runeText:SetPoint("TOPLEFT", openButton, "BOTTOMLEFT", 0, -6)
@@ -62,7 +80,7 @@ local profitText = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmal
 profitText:SetPoint("TOPLEFT", runeText, "BOTTOMLEFT", 0, -4)
 
 local status = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-status:SetWidth(220)
+status:SetPoint("RIGHT", -10, 0)
 status:SetJustifyH("LEFT")
 status:SetText("No customers")
 
@@ -113,7 +131,8 @@ local ROW_HEIGHT = 30
 local rows = {}
 for i = 1, 8 do
     local row = CreateFrame("Frame", nil, frame)
-    row:SetSize(220, ROW_HEIGHT)
+    row:SetHeight(ROW_HEIGHT)
+    row:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
         if not self.customer then return end
@@ -324,6 +343,7 @@ function events.ADDON_LOADED(name)
         if MageShopDB.cfg[k] == nil then MageShopDB.cfg[k] = v end
     end
     ns.cfg = MageShopDB.cfg
+    if MageShopDB.width then frame:SetWidth(MageShopDB.width) end
     local pos = MageShopDB.pos
     if pos then
         frame:ClearAllPoints()
