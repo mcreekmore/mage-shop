@@ -72,6 +72,10 @@ end
 
 function M.match(msg, recipes)
     local words, lower, groups = wordSet(msg), msg:lower(), {}
+    local named = {}
+    for _, slot in ipairs(M.SLOTS) do
+        if hasAny(words, slot[2]) and not (slot[1] == "Weapon" and named["2H Weapon"]) then named[slot[1]] = true end
+    end
     local function add(g)
         for _, old in ipairs(groups) do
             if sameSet(old, g) then return end
@@ -80,7 +84,14 @@ function M.match(msg, recipes)
     end
     for _, nick in ipairs(M.NICKNAMES) do
         local hit = nick[1]:find(" ") and lower:find(nick[1], 1, true) or words[nick[1]]
-        if hit and recipes[nick[2]] then add({ nick[2] }) end
+        local statPhrase = false
+        for w in nick[1]:gmatch("%w+") do
+            for _, list in pairs(M.STATS) do
+                if hasAny({ [w] = true }, list) then statPhrase = true end
+            end
+        end
+        local otherSlot = statPhrase and next(named) ~= nil and not named[slotOf(nick[2])]
+        if hit and recipes[nick[2]] and not otherSlot then add({ nick[2] }) end
     end
     local rank
     for _, r in ipairs(M.RANKS) do
@@ -90,23 +101,37 @@ function M.match(msg, recipes)
     for stat, list in pairs(M.STATS) do
         if hasAny(words, list) then stats[#stats + 1] = stat end
     end
-    if #stats == 0 then return groups end
-    for _, slot in ipairs(M.SLOTS) do
-        if hasAny(words, slot[2]) then
-            local g = {}
-            for name in pairs(recipes) do
-                local effect = effectOf(name)
-                if slotOf(name) == slot[1] and (not rank or effect:find(rank, 1, true)) then
-                    for _, stat in ipairs(stats) do
-                        if effect:find(stat, 1, true) then g[#g + 1] = name break end
+    if #stats > 0 then
+        for _, slot in ipairs(M.SLOTS) do
+            if named[slot[1]] then
+                local g = {}
+                for name in pairs(recipes) do
+                    local effect = effectOf(name)
+                    if slotOf(name) == slot[1] and (not rank or effect:find(rank, 1, true)) then
+                        for _, stat in ipairs(stats) do
+                            if effect:find(stat, 1, true) then g[#g + 1] = name break end
+                        end
                     end
                 end
+                table.sort(g)
+                if #g > 0 then add(g) end
             end
-            table.sort(g)
-            if #g > 0 then add(g) end
         end
     end
-    return groups
+    local single, out = {}, {}
+    for _, g in ipairs(groups) do
+        if #g == 1 then single[g[1]] = true end
+    end
+    for _, g in ipairs(groups) do
+        local covered = false
+        if #g > 1 then
+            for _, name in ipairs(g) do
+                if single[name] then covered = true end
+            end
+        end
+        if not covered then out[#out + 1] = g end
+    end
+    return out
 end
 
 local function newJob(g)
@@ -218,7 +243,7 @@ function M.extra(c, ctx)
 end
 
 function M.paid(c, job) return job.status == "done" end
-function M.done(c, job) return job.status == "done" end
+function M.done(c, job, now, ctx) return job.status == "done" and next(M.owed(c, ctx)) == nil end
 
 function M.macro(name)
     return "/cast " .. name .. "\n/click TradeRecipientItem7ItemButton"

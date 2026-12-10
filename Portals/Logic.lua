@@ -169,7 +169,10 @@ function M.cast(customers, now, ctx)
     end
 end
 
+local PAYABLE = { invited = true, pending = true, joined = true }
+
 function M.onTrade(c)
+    if not PAYABLE[c.state] then return nil end
     local job = portalJob(c)
     if job and job.status == "waiting" and M.paid(c, job) then
         job.status = "paid"

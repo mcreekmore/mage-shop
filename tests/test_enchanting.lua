@@ -85,6 +85,9 @@ eq(E.ready(c, c.jobs[1], near), false, "done job isn't ready")
 eq(E.extra(c, near)[DUST], 3, "surplus shows")
 eq(E.extra(c, near)[SHARD], nil, "used mats aren't surplus")
 eq(ns.isPaid(c), true, "a done enchant counts as paid")
+eq(ns.allDone(c, now, near), false, "not done while surplus is owed")
+eq(ns.nextAction({ c }, now, true, near), nil, "no kick while surplus is owed")
+ns.removeMats(c, E.owed(c, near))
 eq(ns.allDone(c, now, near), true, "all done")
 eq(ns.nextAction({ c }, now, true, near).label, "Kick c (done)", "kick when done")
 print("enchant mats tests passed")
@@ -107,3 +110,21 @@ ns.addMats(cancel, { [SHARD] = 2 })
 eq(E.owed(cancel, near)[SHARD], 2, "cancelled order owes everything")
 eq(E.canInvite({}, {}, now, near), true, "enchanting never blocks invites")
 print("enchant ledger tests passed")
+
+local more = {
+    ["Enchant Gloves - Greater Agility"] = { icon = 1, reagents = { [DUST] = 1 }, names = {} },
+    ["Enchant Gloves - Superior Agility"] = { icon = 1, reagents = { [DUST] = 1 }, names = {} },
+    ["Enchant Weapon - Agility"] = { icon = 1, reagents = { [DUST] = 1 }, names = {} },
+    ["Enchant 2H Weapon - Agility"] = { icon = 1, reagents = { [DUST] = 1 }, names = {} },
+}
+local wide = ctxWith({ nearby = true, recipes = more })
+local j = E.jobs("ench 15 agi gloves", wide)
+eq(#j, 1, "nickname and slot+stat agree: one job")
+eq(j[1].recipe, "Enchant Gloves - Superior Agility", "nickname wins")
+j = E.jobs("ench weapon 15 agi", wide)
+eq(#j, 1, "nickname for another slot is skipped")
+eq(j[1].recipe, "Enchant Weapon - Agility", "weapon agility")
+j = E.jobs("enchant 2h weapon agi", wide)
+eq(#j, 1, "2h weapon isn't also a 1h weapon")
+eq(j[1].recipe, "Enchant 2H Weapon - Agility", "2h agility")
+print("enchant overlap tests passed")

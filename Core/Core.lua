@@ -137,8 +137,12 @@ local function snapshot()
     ctx.tradeItems = readSlots(GetTradeTargetItemInfo, GetTradeTargetItemLink)
     ctx.givenItems = readSlots(GetTradePlayerItemInfo, GetTradePlayerItemLink)
     ctx.slotItem = GetTradeTargetItemInfo(7) ~= nil
-    trade.items, trade.given, trade.money = ctx.tradeItems, ctx.givenItems, GetTargetTradeMoney()
     ns.refresh()
+end
+
+local function record()
+    snapshot()
+    trade.items, trade.given, trade.money = ctx.tradeItems, ctx.givenItems, GetTargetTradeMoney()
 end
 
 local function pattern(fmt)
@@ -240,8 +244,8 @@ function events.TRADE_SHOW()
     snapshot()
 end
 
-events.TRADE_MONEY_CHANGED = snapshot
-events.TRADE_ACCEPT_UPDATE = snapshot
+events.TRADE_MONEY_CHANGED = record
+events.TRADE_ACCEPT_UPDATE = record
 events.TRADE_TARGET_ITEM_CHANGED = snapshot
 events.TRADE_PLAYER_ITEM_CHANGED = snapshot
 

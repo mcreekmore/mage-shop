@@ -148,3 +148,11 @@ eq(P.onCast(casting, 133, ctx()), nil, "not a portal")
 eq(P.jobLabel(pj("Orgrimmar")), "Orgrimmar", "label")
 eq(P.jobLabel(pj(nil)), "where?", "label without a city")
 print("portal module tests passed")
+local late = cust("z", "Orgrimmar", "stole")
+late.amount = 500
+eq(P.onTrade(late), nil, "a portal thief paying later doesn't get marked paid")
+eq(late.jobs[1].status, "waiting", "still waiting")
+local gone = cust("g", "Orgrimmar", "away")
+gone.amount = 500
+eq(P.onTrade(gone), nil, "away customer isn't marked paid")
+print("late payer tests passed")

@@ -97,10 +97,15 @@ local function fillTrade(items)
     if CursorHasItem() then ClearCursor() end
     local split = C_Container and C_Container.SplitContainerItem or SplitContainerItem
     local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
-    local slot = 1
+    local taken = {}
+    for i = 1, 6 do taken[i] = GetTradePlayerItemInfo(i) ~= nil end
     local function nextFree()
-        while slot <= 6 and GetTradePlayerItemInfo(slot) do slot = slot + 1 end
-        return slot <= 6 and slot or nil
+        for i = 1, 6 do
+            if not taken[i] then
+                taken[i] = true
+                return i
+            end
+        end
     end
     for id, left in pairs(items) do
         for bag = 0, 4 do
