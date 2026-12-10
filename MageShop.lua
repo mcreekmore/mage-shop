@@ -320,6 +320,7 @@ function events.ADDON_LOADED(name)
         if MageShopDB.cfg[k] == nil then MageShopDB.cfg[k] = v end
     end
     ns.cfg = MageShopDB.cfg
+    frame:SetShown(ns.cfg.shown)
 end
 
 function events.PLAYER_LOGIN()
@@ -420,6 +421,13 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
     refresh()
 end
 
+function ns.setShown(v)
+    -- the panel holds secure buttons, so it can't be shown or hidden in combat
+    if InCombatLockdown() then print("MageShop: can't show or hide the panel in combat.") return end
+    ns.cfg.shown = v
+    frame:SetShown(v)
+end
+
 local listener = CreateFrame("Frame")
 for e in pairs(events) do listener:RegisterEvent(e) end
 listener:SetScript("OnEvent", function(_, e, ...) events[e](...) end)
@@ -448,7 +456,9 @@ SlashCmdList.MAGESHOP = function(arg)
         MageShopDB.banned[name] = nil
     elseif arg == "config" then
         ns.openOptions()
-    elseif not InCombatLockdown() then
-        frame:SetShown(not frame:IsShown())
+    elseif arg == "show" or arg == "hide" then
+        ns.setShown(arg == "show")
+    else
+        ns.setShown(not frame:IsShown())
     end
 end

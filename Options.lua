@@ -50,6 +50,7 @@ local profitText = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
 profitText:SetPoint("TOPLEFT", 16, -42)
 
 local CHECKS = {
+    { key = "shown", label = "Show the panel (/ms show, /ms hide, /ms toggle)" },
     { key = "inviteAnywhere", label = "Invite from anywhere (any Trade or global request, skip the same-zone check)" },
     { key = "soundOnInvite", label = "Play a sound and flash the taskbar when a buyer is invited" },
     { key = "showProfit", label = "Show profit on the panel" },
@@ -61,7 +62,10 @@ local y = -66
 for _, f in ipairs(CHECKS) do
     local check = CreateFrame("CheckButton", nil, content, "UICheckButtonTemplate")
     check:SetPoint("TOPLEFT", 12, y)
-    check:SetScript("OnClick", function(self) ns.cfg[f.key] = self:GetChecked() end)
+    check:SetScript("OnClick", function(self)
+        if f.key == "shown" then ns.setShown(self:GetChecked()) else ns.cfg[f.key] = self:GetChecked() end
+        self:SetChecked(ns.cfg[f.key])
+    end)
     local label = content:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     label:SetPoint("LEFT", check, "RIGHT", 4, 0)
     label:SetText(f.label)

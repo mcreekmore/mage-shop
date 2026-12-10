@@ -13,6 +13,7 @@ ns.DEFAULTS = {
     showProfit = true,
     markSelf = true,
     announceCast = true,
+    shown = true,
     inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it.",
     askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first.",
     partyMsg = "Casting a portal to %s. If you asked for a different city, please wait for yours.",
