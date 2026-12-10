@@ -22,7 +22,7 @@ Copy or symlink this folder into `World of Warcraft\_forever_\Interface\AddOns\M
 
 - **Open shop** on the panel starts taking requests. It starts closed every login.
 - Click the big button, or bind it with a macro: `/click MageShopButton`.
-- `/ms` (or `/ms toggle`) shows or hides the panel, `/ms show` and `/ms hide` set it, and it stays that way across reloads, `/ms config` opens the settings, `/ms unpaid` shows who didn't pay, `/ms banned` and `/ms unban Name` manage bans (also in the settings).
+- `/ms` (or `/ms toggle`) shows or hides the panel, `/ms show` and `/ms hide` set it, and the panel keeps its visibility and position across reloads, `/ms config` opens the settings, `/ms unpaid` shows who didn't pay, `/ms banned` and `/ms unban Name` manage bans (also in the settings).
 
 Settings are under Esc > Options > AddOns > MageShop: show the panel, invite from anywhere, sound on invite, show profit, star marker, minimum payment, timeouts, portal duration, group size and the whisper and party messages.
 

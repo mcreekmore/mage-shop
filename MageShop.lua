@@ -36,7 +36,11 @@ frame:SetMovable(true)
 frame:EnableMouse(true)
 frame:RegisterForDrag("LeftButton")
 frame:SetScript("OnDragStart", frame.StartMoving)
-frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+frame:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local point, _, relPoint, x, y = self:GetPoint()
+    MageShopDB.pos = { point, relPoint, x, y }
+end)
 local bg = frame:CreateTexture(nil, "BACKGROUND")
 bg:SetAllPoints()
 bg:SetColorTexture(0, 0, 0, 0.6)
@@ -320,6 +324,11 @@ function events.ADDON_LOADED(name)
         if MageShopDB.cfg[k] == nil then MageShopDB.cfg[k] = v end
     end
     ns.cfg = MageShopDB.cfg
+    local pos = MageShopDB.pos
+    if pos then
+        frame:ClearAllPoints()
+        frame:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+    end
     frame:SetShown(ns.cfg.shown)
 end
 
