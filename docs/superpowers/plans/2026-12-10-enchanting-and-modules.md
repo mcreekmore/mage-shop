@@ -55,7 +55,9 @@ Expected: a count, an enchant name, an icon, a reagent count, the reagent name a
 
 - [ ] **Step 4: Spell name lookup.** `/run print(C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(7418))`. Expected: `Enchant Bracer - Minor Health`. Record the result, since Task 5 uses it to map a cast spell ID to a recipe name.
 
-- [ ] **Step 5: Record and commit.** Write the four results into the spec and commit with the message `Record client checks for enchanting`.
+- [ ] **Step 5: Return fill.** In a trade, with a stack of 20 Strange Dust in bag 0 slot 1, run `/run C_Container.SplitContainerItem(0,1,3) ClickTradeButton(1)`. Expected: 3 dust in your trade slot 1. If `C_Container` is missing, try the global `SplitContainerItem`. Record which works; if neither, returns are tracking-only (Task 5 skips the button fill and the row just lists what's owed).
+
+- [ ] **Step 6: Record and commit.** Write the five results into the spec and commit with the message `Record client checks for enchanting`.
 
 ---
 
@@ -95,6 +97,7 @@ This is pure logic. The in-game addon is broken between this task and Task 3. Th
   - Customer shape: `{ name, state, amount, t, msg, inGroup, removed, jobs = {}, mats = {} }`, with `state` in `invited|pending|joined|away|stole|left`.
   - `ns.ACTIVE` = `{ invited, pending, joined, away, stole }`.
   - `ns.addMats(c, items)`: `items` is `{ [itemID] = count }`; adds into `c.mats`.
+  - `ns.removeMats(c, items)`: subtracts, never below zero; an entry that reaches zero is removed so `next(c.mats) == nil` means nothing traded.
   - `ns.isPaid(c)`: true if any job's `ns.modules[job.module].paid(c, job)` is true.
   - `ns.anyReady(c, ctx)`: true if any job's module `ready(c, job, ctx)` is true.
   - `ns.allDone(c, now, ctx)`: `#c.jobs > 0` and every job's module `done(c, job, now, ctx)` is true.
@@ -141,6 +144,8 @@ eq(ns.nextAction({c}, now, true, ctx), nil, "partial mats aren't kicked")
 c.jobs[1].done = true
 eq(ns.nextAction({c}, now, true, ctx).label, "Kick a (done)", "all jobs done")
 eq(ns.allDone({ jobs = {} }, now, ctx), false, "no jobs is not done")
+ns.removeMats(c, { [123] = 9 })
+eq(c.mats[123], nil, "giving back more than they traded clears the entry")
 ```
 - [ ] **Step 2:** Run the three test files. Expected: they fail on the missing `ns.register` / `ns.portal.jobs`.
 - [ ] **Step 3:** Implement the interfaces above.
@@ -174,7 +179,7 @@ When this task is done, portals work in game exactly as they do today, but with 
   - `ns.ctx`: one shared table, refreshed every `refresh()`. `ns.open[key]` holds the session-only store flags.
   - At `PLAYER_LOGIN`, `ns.active` = the modules whose `available()` returns true.
   - `ns.finish(c, outcome)` adds `jobs = { labels }` to the log entry, keeps `dest` (the first portal job's dest), and calls `ns.outcome(c)`.
-  - Trade: on `TRADE_SHOW`, `TRADE_TARGET_ITEM_CHANGED`, `TRADE_MONEY_CHANGED`, and `TRADE_ACCEPT_UPDATE`, snapshot money and slots 1 to 6 into `ctx.tradeItems` (`{ [itemID] = count }`, item ID read from `GetTradeTargetItemLink(i):match("item:(%d+)")`), plus `ctx.slotItem = GetTradeTargetItemInfo(7) ~= nil` and `ctx.trader`. On `ERR_TRADE_COMPLETE`: `ns.addMats(c, snapshot)`, add the money to `c.amount` and to profit, call `onTrade(c, ctx)` on every active module, then clear the snapshot. On `TRADE_CLOSED`, clear `ctx.trader`, `ctx.tradeItems`, and `ctx.slotItem` after the complete message has been handled.
+  - Trade: on `TRADE_SHOW`, `TRADE_TARGET_ITEM_CHANGED`, `TRADE_MONEY_CHANGED`, and `TRADE_ACCEPT_UPDATE`, snapshot money and slots 1 to 6 into `ctx.tradeItems` (`{ [itemID] = count }`, item ID read from `GetTradeTargetItemLink(i):match("item:(%d+)")`), plus `ctx.slotItem = GetTradeTargetItemInfo(7) ~= nil` and `ctx.trader`. Also snapshot your own slots 1 to 6 into `ctx.givenItems` the same way (`GetTradePlayerItemLink`, `GetTradePlayerItemInfo`), refreshed on `TRADE_PLAYER_ITEM_CHANGED` too. On `ERR_TRADE_COMPLETE`: `ns.addMats(c, snapshot)`, `ns.removeMats(c, givenSnapshot)`, add the money to `c.amount` and to profit, call `onTrade(c, ctx)` on every active module, then clear the snapshot. On `TRADE_CLOSED`, clear `ctx.trader`, `ctx.tradeItems`, and `ctx.slotItem` after the complete message has been handled.
   - Away check (today in `refresh`): skip customers where `ns.wanders(c)` is true. Otherwise set `away`, or `stole` when `ns.stole(c, ctx)` is true.
   - Chat: for a new sender, merge the results of `mod.jobs(msg, ctx)` over the modules where `ns.open[key]` is true. If there are any jobs and `ns.canInvite` passes, invite. For an existing customer, call `mod.merge` on every open module. Invite whisper: when all jobs come from one module, use that module's `inviteWhisper`; when they're mixed, use enchanting's.
   - Panel: one toggle button per module in `ns.active`, labelled `"<label>: open"` / `"<label>: closed"`, stacked where `openButton` is now. Row height goes to 46, with a third line holding up to 6 secure job buttons (`SecureActionButtonTemplate`, 20×20, created at load) and a `row.jobText` font string to their right. Job buttons get `macrotext` from `button().macro` when `lit`, otherwise `""`. When not lit they're desaturated. The star prefix and the `starClicked` hook carry over. The whole `updateUI` stays behind the `InCombatLockdown()` guard.
@@ -216,6 +221,7 @@ When this task is done, portals work in game exactly as they do today, but with 
   - `remaining(c, ctx)` → `{ [itemID] = n }`: `c.mats`, plus `ctx.tradeItems` when `ctx.trader == c.name`, minus the reagents of `done` jobs.
   - `needs(c, job, ctx)` → `{ [itemID] = missing }`, empty when covered.
   - `ready(c, job, ctx)`: `job.recipe` is set, `job.status == "waiting"`, and `needs` is empty.
+  - `owed(c, ctx)`: `remaining(c, ctx)` without the open-trade items, so `c.mats` minus done reagents. This is what the Return button gives back.
   - `extra(c, ctx)`: `remaining` minus the reagents of every job with a `recipe` that's still waiting, keeping only positive counts.
   - `paid(c, job)` and `done(c, job)`: `job.status == "done"`.
   - `cast(customers, now, ctx)`: when `ctx.slotItem` is true, the customer named `ctx.trader` gets their first ready job → `{ macro = M.macro(job.recipe), label = shortName(job.recipe) }`.
@@ -254,7 +260,7 @@ eq(E.ready(c, c.jobs[1], near), false, "done job isn't ready")
 eq(next(E.extra(withExtraMats(c), near)) ~= nil, true, "surplus shows")
 eq(ns.isPaid(c), true, "a done enchant counts as paid")
 ```
-Also test that two jobs whose mats each have enough on their own, but not together, are both `ready`, and that after `finish` on one, the other is not ready.
+Also test `owed`: after `finish` on one enchant, `owed` equals traded minus that recipe; after `ns.removeMats(c, owed)`, `owed` is empty and the job that's still waiting isn't ready. Also test that two jobs whose mats each have enough on their own, but not together, are both `ready`, and that after `finish` on one, the other is not ready.
 - [ ] **Step 2:** Run `lua tests/test_enchanting.lua`. Expected: FAIL (no `ns.enchant`).
 - [ ] **Step 3:** Implement the interfaces above. Add `Enchanting/Logic.lua` to the toc before `Portals/Logic.lua`, and add the enchant default keys to `ns.DEFAULTS`: `enchantInviteMsg = "Inviting you for %s. Please trade me the mats first, then put your item in the 'will not be traded' slot."` and `enchantDoneMsg = "All done, thanks! Any tip is appreciated."`.
 - [ ] **Step 4:** Run all three test files. Expected: pass.
@@ -277,6 +283,8 @@ Also test that two jobs whose mats each have enough on their own, but not togeth
   - `button(c, job, ctx)`: for a job with `recipe`: the recipe icon, `macro = M.macro(recipe)`, `lit = M.ready(c, job, ctx) and ctx.trader == c.name and ctx.slotItem`, and a tooltip with the full name and what's missing. For a job with `candidates`, one button per candidate: an unlit icon, empty macro, and a `PostClick` that calls `M.pick(job, name)` then `refresh()`. `row.jobText` shows `"<label> needs N <item>"` for the first unready job with a recipe, and `"extra: N <item>"` when `extra` isn't empty.
   - `events.UNIT_SPELLCAST_SUCCEEDED`: get the name with `C_Spell.GetSpellName(spellID)` (or what Task 0 found). If it's a known recipe and `ctx.trader` is a customer, set `c.enchantCast = name`.
   - `onTrade(c, ctx)`: if `c.enchantCast` is set, call `M.finish(c, c.enchantCast)`, then clear it. When every enchant job is done, whisper `enchantDoneMsg`. On `TRADE_CLOSED` without completion, the core clears `c.enchantCast` for the trader (add that to Core's `TRADE_CLOSED` handler).
+  - Return button (plain `UIPanelButtonTemplate`, created per row at load in `Core/Panel.lua` via a `mod.rowButton` hook: `{ text = "Return", shown = function(c, ctx) end, enabled = function(c, ctx) end, onClick = function(c, ctx) end }`): shown when `next(M.owed(c, ctx))`, enabled when `ctx.trader == c.name`. `onClick` calls `fillTrade(M.owed(c, ctx))`.
+  - `fillTrade(items)`: for each itemID and count, walk the bags (`C_Container.GetContainerNumSlots`, `C_Container.GetContainerItemInfo(bag, slot).itemID/.stackCount`) and, for each stack, split `min(stack, left)` with `SplitContainerItem` (or pick up the whole stack when it fits exactly) and `ClickTradeButton(nextFreeSlot)`, where a free slot has no `GetTradePlayerItemInfo(i)`. Stop at 6 slots and print `"MageShop: not enough trade slots, return the rest in another trade"` when items are left. Skip items locked by `ClearCursor()` guard: call `ClearCursor()` first if `CursorHasItem()`. Plain button, so it works in combat too, but trades can't open in combat anyway.
   - `inviteWhisper(jobs)`: `enchantInviteMsg` with the `label`s of the jobs joined by `", "`.
   - `fields`: `enchantInviteMsg` (`%s = enchants`) and `enchantDoneMsg` (no `%s`, `noArgs = true`).
 - README: add enchanting to the feature list and the Use section (store toggles, open the enchanting window once, mats first then item in the "will not be traded" slot), and replace "Open shop" with the per-store buttons.
@@ -291,6 +299,8 @@ Also test that two jobs whose mats each have enough on their own, but not togeth
   - The alt opens a trade with the last mat in slots 1 to 6 and an item in slot 7. The icon and big button light up. Click the button, and the enchant appears on the trade slot.
   - Cancel that trade. The job stays waiting, and the mats are unchanged.
   - Redo the trade and accept it. The job is done, the done whisper is sent, and the row turns into a "(done)" kick.
+  - The alt trades mats then asks to cancel. Open a trade, and click Return. Their mats fill your side, split from your stacks. Accept, and the Return button disappears and the enchant goes gray.
+  - Trade back only part by hand. The row's Return button stays and the next click fills only what's still owed.
   - "ench agi boots" shows two candidate icons. Clicking one picks it, and nothing gets cast.
   - A Portals customer and an Enchants customer in the group at the same time both work.
 - [ ] **Step 4:** Commit `Enchanting module: recipe scan, job buttons, options`.

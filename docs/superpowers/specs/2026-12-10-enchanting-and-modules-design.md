@@ -133,6 +133,15 @@ The row shows what a waiting enchant still needs, for example `Crusader  needs 2
 
 The ledger is separate from the user's bags on purpose, since the user carries their own enchanting mats.
 
+### Returning mats
+
+Added 2026-12-10 at the user's request: a customer who cancels, or has mats left over, can get them back.
+
+- Tracking: when a trade with a customer completes, any items the user put in their own slots 1 to 6 are subtracted from that customer's mats (never below zero). The ledger stays right whether mats go back by hand or by the button.
+- Owed: the customer's remaining mats (traded, minus the recipes of done enchants). The row shows a "Return" button while anything is owed.
+- The button works while a trade with that customer is open. One click puts the owed mats into the user's side of the trade, splitting stacks from the bags as needed, up to the 6 trade slots. The user still accepts the trade by hand. Returning doesn't cancel jobs; the user removes the customer with X as usual, and any waiting enchant simply goes gray once its mats are gone.
+- Gold refunds aren't handled.
+
 ### The enchant button
 
 Macro: `/cast <enchant name>` then `/click TradeRecipientItem7ItemButton`, with the star marker prefix that portal buttons use. It's active only when the job is ready and a trade with this customer is open with an item in their "will not be traded" slot. Otherwise the icon is gray and the macrotext is empty. The icon is the recipe's spell icon.
@@ -187,7 +196,9 @@ Enchanting only invites people near you (user decision): whispers, /say, /yell a
 2. The Classic Craft API (`GetNumCrafts`, `GetCraftInfo`, `GetCraftReagentInfo`, `GetCraftReagentItemLink`) exists on client 1.60.1 and lists enchants. If enchanting uses the TradeSkill API there instead, read it through that.
 3. Whether a cast enchant on the trade slot uses up the reagents only on trade completion.
 
-The first task of the plan should be a small in-game spike that checks these three.
+4. A normal (non-secure) button can fill the player's trade slots with `C_Container.SplitContainerItem` / `PickupContainerItem` and `ClickTradeButton`. If not, returns fall back to tracking only, with the row listing what's owed.
+
+The first task of the plan should be a small in-game spike that checks these.
 
 ## Left to the builder
 
