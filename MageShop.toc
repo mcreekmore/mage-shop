@@ -4,6 +4,7 @@
 ## SavedVariables: MageShopDB
 
 Core/Logic.lua
+Enchanting/Logic.lua
 Portals/Logic.lua
 Core/Panel.lua
 Core/Core.lua
