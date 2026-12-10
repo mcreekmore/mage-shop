@@ -114,9 +114,9 @@ function M.jobs(msg, ctx)
     return { { module = "portals", dest = dest, status = "waiting" } }
 end
 
-function M.merge(c, msg, ctx)
+function M.merge(c, msg, ctx, canAdd)
     local job = portalJob(c)
-    if job and job.dest then return false end
+    if job and job.dest or not job and not canAdd then return false end
     local dest = M.parse(msg, ctx.faction, true)
     dest = dest and ctx.sellable(dest)
     if not dest then return false end
@@ -195,6 +195,10 @@ function M.stole(c, ctx)
     if not portalOpen(ctx, ctx.now) then return false end
     local job = portalJob(c)
     return not (job and job.status ~= "waiting")
+end
+
+function M.jobLabel(job)
+    return job.dest or "where?"
 end
 
 ns.register(M)

@@ -5,6 +5,8 @@
 
 Core/Logic.lua
 Portals/Logic.lua
-MageShop.lua
+Core/Panel.lua
+Core/Core.lua
+Portals/Portals.lua
 Core/Options.lua
 Debug.lua
