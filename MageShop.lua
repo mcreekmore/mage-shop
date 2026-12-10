@@ -46,7 +46,6 @@ end
 frame:SetScript("OnDragStart", frame.StartMoving)
 frame:SetScript("OnDragStop", stopAndSave)
 
--- width only: the height fits the customer list on its own
 local grip = CreateFrame("Button", nil, frame)
 grip:SetSize(14, 14)
 grip:SetPoint("BOTTOMRIGHT", -1, 1)
@@ -54,7 +53,6 @@ grip:SetFrameLevel(frame:GetFrameLevel() + 10)
 grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
--- the panel holds secure buttons, so it can't be resized in combat
 grip:SetScript("OnMouseDown", function() if not InCombatLockdown() then frame:StartSizing("RIGHT") end end)
 grip:SetScript("OnMouseUp", function() stopAndSave(frame) end)
 local bg = frame:CreateTexture(nil, "BACKGROUND")
@@ -451,7 +449,6 @@ function events.UNIT_SPELLCAST_SUCCEEDED(unit, _, spellID)
 end
 
 function ns.setShown(v)
-    -- the panel holds secure buttons, so it can't be shown or hidden in combat
     if InCombatLockdown() then print("MageShop: can't show or hide the panel in combat.") return end
     ns.cfg.shown = v
     frame:SetShown(v)
