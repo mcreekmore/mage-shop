@@ -1,6 +1,6 @@
 ## Interface: 16001, 11508, 11509, 20505, 20506
 ## Title: MageShop
-## Notes: Queues, invites and takes payment up front for mage portals.
+## Notes: Sells mage portals and enchants: invites buyers from chat and takes payment or mats up front.
 ## SavedVariables: MageShopDB
 
 Core/Logic.lua
@@ -9,5 +9,7 @@ Portals/Logic.lua
 Core/Panel.lua
 Core/Core.lua
 Portals/Portals.lua
+Enchanting/Recipes.lua
+Enchanting/Enchanting.lua
 Core/Options.lua
 Debug.lua
