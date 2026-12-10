@@ -13,35 +13,82 @@ ns.DEFAULTS = {
 }
 ns.cfg = ns.DEFAULTS
 
-local ACTIVE = { invited = true, pending = true, stole = true, joined = true, away = true, paid = true, ported = true }
+ns.modules = {}
+ns.active = ns.modules
 
-function ns.canInvite(customers, dest, now, portalUntil)
-    for _, untilT in pairs(portalUntil) do
-        if untilT > now then return false end
-    end
-    local n = 0
-    for _, c in ipairs(customers) do
-        if ACTIVE[c.state] then
-            n = n + 1
-            if dest and c.dest == dest then return false end
-        end
-    end
-    return n < ns.cfg.maxCustomers
+function ns.register(mod)
+    ns.modules[#ns.modules + 1] = mod
+    ns.modules[mod.key] = mod
+    return mod
 end
 
-function ns.nextAction(customers, now, portalUntil, isLeader)
-    for _, c in ipairs(customers) do
-        if c.state == "paid" and c.dest then
-            return { macro = "/cast Portal: " .. c.dest, label = "Portal: " .. c.dest }
+ns.ACTIVE = { invited = true, pending = true, joined = true, away = true, stole = true }
+
+local function anyJob(c, field, ...)
+    for _, job in ipairs(c.jobs) do
+        local f = ns.modules[job.module][field]
+        if f and f(c, job, ...) then return true end
+    end
+    return false
+end
+
+function ns.addMats(c, items)
+    for id, n in pairs(items) do c.mats[id] = (c.mats[id] or 0) + n end
+end
+
+function ns.removeMats(c, items)
+    for id, n in pairs(items) do
+        if c.mats[id] then
+            c.mats[id] = c.mats[id] - n
+            if c.mats[id] <= 0 then c.mats[id] = nil end
         end
+    end
+end
+
+function ns.isPaid(c) return anyJob(c, "paid") end
+function ns.anyReady(c, ctx) return anyJob(c, "ready", ctx) end
+function ns.wanders(c) return anyJob(c, "wanders") end
+
+function ns.allDone(c, now, ctx)
+    if #c.jobs == 0 then return false end
+    for _, job in ipairs(c.jobs) do
+        if not ns.modules[job.module].done(c, job, now, ctx) then return false end
+    end
+    return true
+end
+
+function ns.stole(c, ctx)
+    for _, mod in ipairs(ns.active) do
+        if mod.stole and mod.stole(c, ctx) then return true end
+    end
+    return false
+end
+
+function ns.canInvite(customers, jobs, now, ctx)
+    local n = 0
+    for _, c in ipairs(customers) do
+        if ns.ACTIVE[c.state] then n = n + 1 end
+    end
+    if n >= ns.cfg.maxCustomers then return false end
+    for _, mod in ipairs(ns.active) do
+        if not mod.canInvite(customers, jobs, now, ctx) then return false end
+    end
+    return true
+end
+
+function ns.nextAction(customers, now, isLeader, ctx)
+    for _, mod in ipairs(ns.active) do
+        local a = mod.cast(customers, now, ctx)
+        if a then return a end
     end
     for _, c in ipairs(customers) do
         local away = c.state == "away"
         local stole = c.state == "stole"
-        local overdue = c.state == "joined" and now - c.t > ns.cfg.payTimeout
-        local done = c.state == "ported" and (portalUntil[c.dest] or 0) <= now
+        local overdue = c.state == "joined" and now - c.t > ns.cfg.payTimeout and not ns.isPaid(c)
+            and not ns.anyReady(c, ctx) and next(c.mats) == nil
+        local done = ns.ACTIVE[c.state] and ns.allDone(c, now, ctx)
         if away or stole or overdue or done then
-            local why = away and " (not here)" or stole and " (took portal)" or overdue and " (no pay)" or " (done)"
+            local why = away and " (not here)" or stole and " (took portal)" or done and " (done)" or " (no pay)"
             if isLeader == false then return { macro = "/leave", label = "Leave group" .. why } end
             return { macro = "/uninvite " .. c.name, label = "Kick " .. c.name .. why }
         end
@@ -72,17 +119,13 @@ function ns.coins(copper)
     return ("%dg %ds %dc"):format(math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100)
 end
 
-function ns.hasPaid(c)
-    return c.amount > 0 and c.amount >= ns.cfg.minPayment
-end
-
 function ns.payMark(c)
     if c.state == "left" or c.state == "stole" then return "left" end
-    return ns.hasPaid(c) and "paid" or "-"
+    return ns.isPaid(c) and "paid" or "-"
 end
 
-function ns.outcome(c, paid)
-    if paid then return "paid" end
+function ns.outcome(c)
+    if ns.isPaid(c) then return "paid" end
     if c.state == "stole" then return "unpaid" end
     if c.state == "away" then return "not-here" end
     if c.removed then return "removed" end
