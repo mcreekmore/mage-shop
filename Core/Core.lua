@@ -186,7 +186,7 @@ function events.PLAYER_LOGIN()
             for e, h in pairs(mod.events or {}) do
                 moduleEvents[e] = moduleEvents[e] or {}
                 table.insert(moduleEvents[e], h)
-                listener:RegisterEvent(e)
+                pcall(listener.RegisterEvent, listener, e)
             end
         end
     end

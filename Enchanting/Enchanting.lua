@@ -176,6 +176,9 @@ end
 M.events = {
     CRAFT_SHOW = M.scan,
     CRAFT_UPDATE = M.scan,
+    TRADE_SKILL_SHOW = M.scan,
+    TRADE_SKILL_UPDATE = M.scan,
+    TRADE_SKILL_LIST_UPDATE = M.scan,
     UNIT_SPELLCAST_SUCCEEDED = function(unit, _, spellID)
         if unit ~= "player" or not ns.ctx.trader then return end
         local name = spellName(spellID)
