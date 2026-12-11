@@ -245,17 +245,18 @@ end
 function M.paid(c, job) return job.status == "done" end
 function M.done(c, job, now, ctx) return job.status == "done" and next(M.owed(c, ctx)) == nil end
 
-function M.macro(name)
+function M.macro(name, id)
+    if id then return "/run C_TradeSkillUI.CraftRecipe(" .. id .. ", 1)\n/click TradeRecipientItem7ItemButton" end
     return "/cast " .. name .. "\n/click TradeRecipientItem7ItemButton"
 end
 
 function M.cast(customers, now, ctx)
-    if not ctx.slotItem or not ctx.trader then return nil end
+    if not ctx.slotItem or not ctx.trader or ctx.craftOpen == false then return nil end
     for _, c in ipairs(customers) do
         if c.name == ctx.trader and ns.ACTIVE[c.state] then
             for _, job in ipairs(c.jobs) do
                 if job.module == "enchanting" and M.ready(c, job, ctx) then
-                    return { macro = M.macro(job.recipe), label = effectOf(job.recipe) }
+                    return { macro = M.macro(job.recipe, ctx.recipes[job.recipe].id), label = effectOf(job.recipe) }
                 end
             end
         end

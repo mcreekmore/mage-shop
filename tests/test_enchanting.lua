@@ -128,3 +128,12 @@ j = E.jobs("enchant 2h weapon agi", wide)
 eq(#j, 1, "2h weapon isn't also a 1h weapon")
 eq(j[1].recipe, "Enchant 2H Weapon - Agility", "2h agility")
 print("enchant overlap tests passed")
+
+local withId = { ["Enchant Weapon - Crusader"] = { id = 20034, icon = 1, reagents = { [SHARD] = 4, [ORB] = 2 }, names = {} } }
+local k = newCustomer({ { module = "enchanting", recipe = "Enchant Weapon - Crusader", status = "waiting" } })
+ns.addMats(k, { [SHARD] = 4, [ORB] = 2 })
+local open = ctxWith({ recipes = withId, trader = k.name, slotItem = true, craftOpen = true })
+eq(E.macro("Enchant Weapon - Crusader", 20034), "/run C_TradeSkillUI.CraftRecipe(20034, 1)\n/click TradeRecipientItem7ItemButton", "macro by recipe id")
+eq(ns.nextAction({ k }, now, true, open).macro, E.macro("Enchant Weapon - Crusader", 20034), "big button crafts by id")
+eq(ns.nextAction({ k }, now, true, ctxWith({ recipes = withId, trader = k.name, slotItem = true, craftOpen = false })), nil, "no cast while the enchanting window is closed")
+print("enchant craft window tests passed")

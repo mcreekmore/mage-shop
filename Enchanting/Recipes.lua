@@ -67,7 +67,7 @@ local function modern()
     for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
         local info = T.GetRecipeInfo(id)
         if info and info.learned and info.name then
-            out[#out + 1] = { name = info.name, icon = info.icon, reagents = modernReagents(id) }
+            out[#out + 1] = { id = id, name = info.name, icon = info.icon, reagents = modernReagents(id) }
         end
     end
     return out
@@ -87,7 +87,7 @@ local function save(list)
                     if x.id and C_Item and C_Item.RequestLoadItemDataByID then C_Item.RequestLoadItemDataByID(x.id) end
                 end
             end
-            store[r.name] = complete and { icon = r.icon, reagents = reagents, names = names } or old[r.name]
+            store[r.name] = complete and { id = r.id, icon = r.icon, reagents = reagents, names = names } or old[r.name]
             any = true
         end
     end
@@ -99,7 +99,11 @@ local function save(list)
 end
 
 function M.scan()
-    if save(modern()) then return end
+    if save(modern()) then
+        ns.ctx.craftOpen = true
+        ns.refresh()
+        return
+    end
     for _, fns in ipairs(LEGACY) do
         if save(legacy(fns)) then return end
     end

@@ -17,10 +17,12 @@ end
 
 function M.login()
     ns.ctx.recipes = MageShopDB.recipes[M.charKey()] or {}
+    if C_TradeSkillUI and C_TradeSkillUI.CraftRecipe then ns.ctx.craftOpen = false end
 end
 
 function M.status()
     if next(ns.ctx.recipes) == nil then return "|cffffd100Open your enchanting window once|r" end
+    if ns.ctx.craftOpen == false then return "|cffffd100Open your enchanting window to enchant|r" end
 end
 
 local function itemName(ctx, id)
@@ -59,8 +61,8 @@ function M.button(c, job, ctx)
     local tip = job.recipe .. (job.status == "done" and "\nDone" or next(needs) and ("\nNeeds " .. list(ctx, needs)) or "")
     return { {
         icon = r and r.icon,
-        macro = M.macro(job.recipe),
-        lit = M.ready(c, job, ctx) and ctx.trader == c.name and ctx.slotItem,
+        macro = M.macro(job.recipe, r and r.id),
+        lit = M.ready(c, job, ctx) and ctx.trader == c.name and ctx.slotItem and ctx.craftOpen ~= false,
         tooltip = tip,
     } }
 end
@@ -180,6 +182,12 @@ M.events = {
     TRADE_SKILL_UPDATE = M.scan,
     TRADE_SKILL_LIST_UPDATE = M.scan,
     TRADE_SKILL_DATA_SOURCE_CHANGED = M.scan,
+    TRADE_SKILL_CLOSE = function()
+        if ns.ctx.craftOpen then
+            ns.ctx.craftOpen = false
+            ns.refresh()
+        end
+    end,
     UNIT_SPELLCAST_SUCCEEDED = function(unit, _, spellID)
         if unit ~= "player" or not ns.ctx.trader then return end
         local name = spellName(spellID)
