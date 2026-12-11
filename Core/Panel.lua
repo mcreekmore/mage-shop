@@ -191,6 +191,7 @@ local SECTIONS = {
     { title = "Pending", states = { invited = true, pending = true } },
     { title = "In group", states = { joined = true, away = true } },
     { title = "Didn't pay", states = { left = true, stole = true } },
+    { title = "Queued", states = { queued = true } },
 }
 for _, sec in ipairs(SECTIONS) do
     sec.header = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")

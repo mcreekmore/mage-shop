@@ -45,11 +45,30 @@ local function dismiss(c)
 end
 
 function ns.removeCustomer(c)
-    if c and c.state == "left" then return dismiss(c) end
+    if c and (c.state == "left" or c.state == "queued") then return dismiss(c) end
     if not c or c.removed then return end
     c.removed = true
     if not c.inGroup then finish(c, ns.outcome(c)) end
     ns.refresh()
+end
+
+local function inviteWhisper(sender, jobs)
+    local mod = ns.modules[jobs[1].module]
+    for _, job in ipairs(jobs) do
+        if job.module ~= mod.key then mod = ns.modules.enchanting or mod break end
+    end
+    ns.whisper(sender, mod.inviteWhisper(jobs))
+end
+
+local function invite(c)
+    c.state, c.t = "invited", time()
+    if not find(c.name) then customers[#customers + 1] = c end
+    C_PartyInfo.InviteUnit(c.name)
+    inviteWhisper(c.name, c.jobs)
+    if ns.cfg.soundOnInvite then
+        PlaySound(8960, "Master")
+        if FlashClientIcon then FlashClientIcon() end
+    end
 end
 
 function ns.refresh()
@@ -81,6 +100,8 @@ function ns.refresh()
             end
         end
     end
+    local q = ns.promote(customers, now, ctx)
+    if q then invite(q) end
     ns.updateUI(now)
 end
 
@@ -90,14 +111,6 @@ local function openModules()
         if ns.open[mod.key] then out[#out + 1] = mod end
     end
     return out
-end
-
-local function inviteWhisper(sender, jobs)
-    local mod = ns.modules[jobs[1].module]
-    for _, job in ipairs(jobs) do
-        if job.module ~= mod.key then mod = ns.modules.enchanting or mod break end
-    end
-    ns.whisper(sender, mod.inviteWhisper(jobs))
 end
 
 local function onChat(msg, sender, nearby, whispered)
@@ -117,14 +130,23 @@ local function onChat(msg, sender, nearby, whispered)
     for _, mod in ipairs(openModules()) do
         for _, job in ipairs(mod.jobs(msg, ctx) or {}) do jobs[#jobs + 1] = job end
     end
+    if #jobs == 0 then return end
+    for _, mod in ipairs(ns.active) do
+        local ask = mod.ask and mod.ask(jobs)
+        if ask then
+            if whispered then ns.whisper(sender, ask) end
+            return
+        end
+    end
     local now = time()
-    if #jobs == 0 or not ns.canInvite(customers, jobs, now, ctx) then return end
-    customers[#customers + 1] = { name = sender, state = "invited", amount = 0, t = now, msg = msg, jobs = jobs, mats = {} }
-    C_PartyInfo.InviteUnit(sender)
-    inviteWhisper(sender, jobs)
-    if ns.cfg.soundOnInvite then
-        PlaySound(8960, "Master")
-        if FlashClientIcon then FlashClientIcon() end
+    local c = { name = sender, state = "queued", amount = 0, t = now, msg = msg, jobs = jobs, mats = {} }
+    if ns.canInvite(customers, jobs, now, ctx) then
+        invite(c)
+    elseif whispered then
+        customers[#customers + 1] = c
+        ns.whisper(sender, ns.cfg.busyMsg)
+    else
+        return
     end
     ns.refresh()
 end

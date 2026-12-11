@@ -4,6 +4,10 @@ local FIELDS = {
     { key = "inviteTimeout", label = "Drop invites not accepted after (seconds)" },
     { key = "payTimeout", label = "Offer to kick non-payers after (seconds)" },
     { key = "maxCustomers", label = "Max customers in the group (1-4)", min = 1, max = 4 },
+    { key = "queueTimeout", label = "Drop queued buyers after (seconds)" },
+    { key = "busyMsg", label = "Whisper when they're queued (no %s)", text = true, noArgs = true },
+    { key = "adMsg", label = "Ad message (no %s)", text = true, noArgs = true },
+    { key = "adChannels", label = "Ad channels (e.g. y, 1, 2)", text = true, noArgs = true },
 }
 
 local function display(f)
