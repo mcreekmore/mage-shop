@@ -35,7 +35,7 @@ bg:SetColorTexture(0, 0, 0, 0.6)
 local button = CreateFrame("Button", "MageShopButton", frame, "SecureActionButtonTemplate,UIPanelButtonTemplate")
 button:SetHeight(28)
 button:SetPoint("TOPLEFT", 10, -8)
-button:SetPoint("TOPRIGHT", -40, -8)
+button:SetPoint("TOPRIGHT", -68, -8)
 button:SetAttribute("type", "macro")
 button:RegisterForClicks("AnyUp", "AnyDown")
 
@@ -47,6 +47,20 @@ starButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD"
 starButton:SetAttribute("type", "macro")
 starButton:SetAttribute("macrotext", "/tm [@player] 1")
 starButton:RegisterForClicks("AnyUp", "AnyDown")
+
+local adButton = CreateFrame("Button", nil, frame, "SecureActionButtonTemplate")
+adButton:SetSize(24, 24)
+adButton:SetPoint("TOPRIGHT", -38, -10)
+adButton:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIcon-Chat-Up")
+adButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+adButton:SetAttribute("type", "macro")
+adButton:RegisterForClicks("AnyUp", "AnyDown")
+adButton:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Send ad")
+    GameTooltip:Show()
+end)
+adButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
 local toggles = {}
 for i = 1, 4 do
@@ -310,5 +324,6 @@ function ns.updateUI(now)
     frame:SetHeight(10 - math.min(y, top - status:GetStringHeight()))
     local a = ns.nextAction(customers, now, UnitIsGroupLeader("player") or not IsInGroup(), ctx)
     button:SetAttribute("macrotext", a and (star .. a.macro) or "")
+    adButton:SetAttribute("macrotext", ns.adMacro(ns.cfg.adMsg, ns.cfg.adChannels))
     button:SetText(a and a.label or "Waiting")
 end
