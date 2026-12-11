@@ -35,9 +35,18 @@ bg:SetColorTexture(0, 0, 0, 0.6)
 local button = CreateFrame("Button", "MageShopButton", frame, "SecureActionButtonTemplate,UIPanelButtonTemplate")
 button:SetHeight(28)
 button:SetPoint("TOPLEFT", 10, -8)
-button:SetPoint("TOPRIGHT", -10, -8)
+button:SetPoint("TOPRIGHT", -40, -8)
 button:SetAttribute("type", "macro")
 button:RegisterForClicks("AnyUp", "AnyDown")
+
+local starButton = CreateFrame("Button", nil, frame, "SecureActionButtonTemplate")
+starButton:SetSize(24, 24)
+starButton:SetPoint("TOPRIGHT", -10, -10)
+starButton:SetNormalTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+starButton:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+starButton:SetAttribute("type", "macro")
+starButton:SetAttribute("macrotext", "/tm [@player] 1")
+starButton:RegisterForClicks("AnyUp", "AnyDown")
 
 local toggles = {}
 for i = 1, 4 do

@@ -61,7 +61,7 @@ M.events = {
         ns.refresh()
     end,
     UNIT_SPELLCAST_START = function(unit, _, spellID)
-        if unit ~= "player" or not ns.cfg.announceCast or not IsInGroup() then return end
+        if unit ~= "player" or not ns.cfg.announceCast or not ns.open[M.key] or not IsInGroup() then return end
         local dest = M.dest(ns.ctx.faction, spellID)
         if dest then SendChatMessage(ns.cfg.partyMsg:format(dest), "PARTY") end
     end,
