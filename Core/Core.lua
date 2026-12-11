@@ -287,9 +287,11 @@ function ns.setShown(v)
 end
 
 for e in pairs(events) do listener:RegisterEvent(e) end
-listener:SetScript("OnEvent", function(_, e, ...)
-    if events[e] then events[e](...) end
-    for _, h in ipairs(moduleEvents[e] or {}) do h(...) end
+listener:SetScript("OnEvent", function(_, e, a, b, ...)
+    -- chat text and senders are secret during encounters; they can't be read, so skip them
+    if issecretvalue and (issecretvalue(a) or issecretvalue(b)) then return end
+    if events[e] then events[e](a, b, ...) end
+    for _, h in ipairs(moduleEvents[e] or {}) do h(a, b, ...) end
 end)
 
 SLASH_MAGESHOP1 = "/mageshop"

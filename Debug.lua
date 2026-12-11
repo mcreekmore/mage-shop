@@ -23,5 +23,6 @@ hook(_G, "SendChatMessage", "SendChatMessage")
 local f = CreateFrame("Frame")
 f:RegisterEvent("CHAT_MSG_SYSTEM")
 f:SetScript("OnEvent", function(_, _, msg)
+    if issecretvalue and issecretvalue(msg) then return end
     if msg == ERR_NOT_IN_GROUP or msg:find("aren't in a party") then record("MESSAGE " .. msg) end
 end)
