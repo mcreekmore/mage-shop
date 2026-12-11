@@ -2,9 +2,11 @@ local _, ns = ...
 
 local M = ns.enchant
 
+local RANKS = { 7411, 7412, 7413, 13920, 28029 }
+
 local function hasEnchanting()
-    for i = 1, GetNumSkillLines() do
-        if GetSkillLineInfo(i) == "Enchanting" then return true end
+    for _, id in ipairs(RANKS) do
+        if IsSpellKnown(id) then return true end
     end
     return false
 end

@@ -278,7 +278,7 @@ Also test `owed`: after `finish` on one enchant, `owed` equals traded minus that
 - Consumes: Tasks 3 and 4.
 - `Recipes.lua`: on `CRAFT_SHOW` and `CRAFT_UPDATE` (or the TradeSkill events, if Task 0 found that set), read every craft whose name starts with `"Enchant "` into `MageShopDB.recipes[UnitName("player") .. "-" .. GetRealmName()]`, in the recipe store shape. Set `ns.ctx.recipes` to that table at login and after each scan.
 - `Enchanting.lua` adds to `ns.enchant`:
-  - `available()`: the player has the Enchanting skill (`GetSkillLineInfo` scan for the localized name "Enchanting"), or this character has saved recipes.
+  - `available()`: the player has the Enchanting skill (`IsSpellKnown` on any Enchanting rank spell: 7411, 7412, 7413, 13920, 28029), or this character has saved recipes.
   - `status()`: `"Open your enchanting window once"` when `next(ctx.recipes) == nil`, otherwise nil.
   - `button(c, job, ctx)`: for a job with `recipe`: the recipe icon, `macro = M.macro(recipe)`, `lit = M.ready(c, job, ctx) and ctx.trader == c.name and ctx.slotItem`, and a tooltip with the full name and what's missing. For a job with `candidates`, one button per candidate: an unlit icon, empty macro, and a `PostClick` that calls `M.pick(job, name)` then `refresh()`. `row.jobText` shows `"<label> needs N <item>"` for the first unready job with a recipe, and `"extra: N <item>"` when `extra` isn't empty.
   - `events.UNIT_SPELLCAST_SUCCEEDED`: get the name with `C_Spell.GetSpellName(spellID)` (or what Task 0 found). If it's a known recipe and `ctx.trader` is a customer, set `c.enchantCast = name`.
