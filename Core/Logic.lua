@@ -10,6 +10,10 @@ ns.DEFAULTS = {
     showProfit = true,
     markSelf = true,
     shown = true,
+    adMsg = "Portals to all cities! Whisper me your city.",
+    adChannels = "y, 1",
+    busyMsg = "Busy right now. You're next in line, I'll invite you in a minute or so.",
+    queueTimeout = 180,
 }
 ns.cfg = ns.DEFAULTS
 
@@ -74,6 +78,22 @@ function ns.canInvite(customers, jobs, now, ctx)
         if not mod.canInvite(customers, jobs, now, ctx) then return false end
     end
     return true
+end
+
+function ns.promote(customers, now, ctx)
+    for i = #customers, 1, -1 do
+        local c = customers[i]
+        if c.state == "queued" and now - c.t > ns.cfg.queueTimeout then table.remove(customers, i) end
+    end
+    for _, c in ipairs(customers) do
+        if c.state == "queued" and ns.canInvite(customers, c.jobs, now, ctx) then return c end
+    end
+end
+
+function ns.adMacro(msg, channels)
+    local lines = {}
+    for ch in channels:gmatch("[^,%s]+") do lines[#lines + 1] = "/" .. ch .. " " .. msg end
+    return table.concat(lines, "\n")
 end
 
 function ns.nextAction(customers, now, isLeader, ctx)

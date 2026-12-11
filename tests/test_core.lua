@@ -75,3 +75,20 @@ eq(ns.canInvite(four, { { module = "stub" } }, now, ctx), true, "left customers 
 eq(ns.wanders(cust("joined")), false, "stub has no wanders")
 eq(ns.stole(cust("joined"), ctx), false, "stub has no stole")
 print("job tests passed")
+
+eq(ns.adMacro("hi", "y, 1"), "/y hi\n/1 hi", "one line per channel")
+eq(ns.adMacro("hi", "y,1  2"), "/y hi\n/1 hi\n/2 hi", "commas or spaces")
+eq(ns.adMacro("hi", ""), "", "no channels")
+
+local function queued(name, t, blocked)
+    return { name = name, state = "queued", amount = 0, t = t, mats = {}, jobs = { { module = "stub", blocked = blocked } } }
+end
+local list = { queued("old", now - 181), queued("a", now - 10, true), queued("b", now - 5) }
+eq(ns.promote(list, now, ctx).name, "b", "skips expired and blocked, takes the next in line")
+eq(#list, 2, "expired spot removed")
+eq(list[1].name, "a", "blocked buyer keeps their spot")
+eq(ns.promote({ queued("x", now - 181) }, now, ctx), nil, "expired buyer is never promoted")
+local full = { cust("joined"), cust("joined"), cust("joined"), cust("joined"), queued("q", now) }
+eq(ns.promote(full, now, ctx), nil, "full shop holds the queue")
+eq(ns.canInvite({ queued("q", now), queued("r", now), queued("s", now), queued("t", now) }, { { module = "stub" } }, now, ctx), true, "queued buyers don't count toward the cap")
+print("queue tests passed")
