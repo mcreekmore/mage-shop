@@ -16,6 +16,9 @@ function M.available()
 end
 
 function M.login()
+    for k, v in pairs(M.OLD_DEFAULTS) do
+        if ns.cfg[k] == v then ns.cfg[k] = ns.DEFAULTS[k] end
+    end
     ns.ctx.recipes = MageShopDB.recipes[M.charKey()] or {}
     if C_TradeSkillUI and C_TradeSkillUI.CraftRecipe then ns.ctx.craftOpen = false end
 end
@@ -29,7 +32,7 @@ local function itemName(ctx, id)
     for _, r in pairs(ctx.recipes) do
         if r.names[id] then return r.names[id] end
     end
-    return "item " .. id
+    return C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id) or "item " .. id
 end
 
 local function list(ctx, items)
@@ -97,7 +100,8 @@ local function bagItem(bag, slot)
     return id, count, locked
 end
 
-local function fillTrade(items)
+local function fillTrade(items, ctx)
+    if next(items) == nil then print("MageShop: nothing left to return") return end
     if CursorHasItem() then ClearCursor() end
     local split = C_Container and C_Container.SplitContainerItem or SplitContainerItem
     local pickup = C_Container and C_Container.PickupContainerItem or PickupContainerItem
@@ -128,6 +132,7 @@ local function fillTrade(items)
                 end
             end
         end
+        if left > 0 then print(("MageShop: couldn't find %d %s in your bags"):format(left, itemName(ctx, id))) end
     end
 end
 
@@ -148,7 +153,7 @@ M.rowButton = {
     text = "Return",
     shown = function(c, ctx) return next(M.owed(c, ctx)) ~= nil end,
     enabled = function(c, ctx) return ctx.trader == c.name and next(stillOwed(c, ctx)) ~= nil end,
-    onClick = function(c, ctx) fillTrade(stillOwed(c, ctx)) end,
+    onClick = function(c, ctx) fillTrade(stillOwed(c, ctx), ctx) end,
 }
 
 function M.tradeDone(c)

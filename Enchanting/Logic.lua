@@ -4,8 +4,12 @@ ns = ns or {}
 local M = { key = "enchanting", label = "Enchants" }
 ns.enchant = M
 
-ns.DEFAULTS.enchantInviteMsg = "Inviting you for %s. Please trade me the mats first, then put your item in the 'will not be traded' slot."
-ns.DEFAULTS.enchantDoneMsg = "All done, thanks! Any tip is appreciated."
+ns.DEFAULTS.enchantInviteMsg = "Inviting you for %s. Please trade me the mats first, then put your item in the 'will not be traded' slot. Tips appreciated!"
+ns.DEFAULTS.enchantDoneMsg = "All done, thanks!"
+M.OLD_DEFAULTS = {
+    enchantInviteMsg = "Inviting you for %s. Please trade me the mats first, then put your item in the 'will not be traded' slot.",
+    enchantDoneMsg = "All done, thanks! Any tip is appreciated.",
+}
 
 M.WORDS = { "ench", "enchant", "enchants", "enchanter", "chanter", "chant" }
 local SKIP_WORDS = { "wts", "selling", "ty", "thx", "thanks", "thank" }
