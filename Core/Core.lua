@@ -55,9 +55,20 @@ end
 function ns.refresh()
     local now = time()
     ctx.now, ctx.zone = now, GetRealZoneText()
+    local party = {}
+    for i = 1, GetNumSubgroupMembers() do
+        local n = GetUnitName("party" .. i, true)
+        if n then party[n] = true end
+    end
     for i = #customers, 1, -1 do
         local c = customers[i]
-        if (c.state == "invited" or c.state == "pending") and now - c.t > ns.cfg.inviteTimeout then finish(c, "no-show") end
+        if c.state == "invited" or c.state == "pending" then
+            if party[c.name] then
+                c.state, c.t, c.inGroup = "joined", now, true
+            elseif now - c.t > ns.cfg.inviteTimeout and ctx.trader ~= c.name and next(c.mats) == nil then
+                finish(c, "no-show")
+            end
+        end
     end
     if not ns.cfg.inviteAnywhere then
         local here = C_Map.GetBestMapForUnit("player")
