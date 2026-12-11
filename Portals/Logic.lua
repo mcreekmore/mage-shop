@@ -10,7 +10,7 @@ D.portalSeconds = 60
 D.runeWarn = 5
 D.announceCast = true
 D.inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it."
-D.askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first."
+D.askMsg = "Which city would you like a portal to? Whisper me the name and I'll invite you."
 D.partyMsg = "Casting a portal to %s. If you asked for a different city, please wait for yours."
 D.paidMsg = "Thanks! Casting your portal to %s now."
 
@@ -116,7 +116,7 @@ end
 
 function M.merge(c, msg, ctx, canAdd)
     local job = portalJob(c)
-    if job and job.dest or not job and not canAdd then return false end
+    if job and job.dest and c.state ~= "queued" or not job and not canAdd then return false end
     local dest = M.parse(msg, ctx.faction, true)
     dest = dest and ctx.sellable(dest)
     if not dest then return false end
@@ -133,6 +133,12 @@ local function portalOpen(ctx, now)
         if untilT > now then return true end
     end
     return false
+end
+
+function M.ask(jobs)
+    for _, job in ipairs(jobs) do
+        if job.module == "portals" and not job.dest then return ns.cfg.askMsg end
+    end
 end
 
 function M.canInvite(customers, jobs, now, ctx)

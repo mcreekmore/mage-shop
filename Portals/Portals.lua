@@ -83,7 +83,7 @@ M.fields = {
     { key = "portalSeconds", label = "Portal lasts (seconds)" },
     { key = "runeWarn", label = "Warn when Runes of Portals are at or below" },
     { key = "inviteMsg", label = "Invite whisper (%s = city)", text = true },
-    { key = "askMsg", label = "Invite whisper when they didn't name a city (no %s)", text = true, noArgs = true },
+    { key = "askMsg", label = "Whisper when they didn't name a city (no %s)", text = true, noArgs = true },
     { key = "paidMsg", label = "Payment received whisper (%s = city)", text = true },
     { key = "partyMsg", label = "Party message when you start casting a portal (%s = city)", text = true },
 }

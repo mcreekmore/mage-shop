@@ -156,3 +156,14 @@ local gone = cust("g", "Orgrimmar", "away")
 gone.amount = 500
 eq(P.onTrade(gone), nil, "away customer isn't marked paid")
 print("late payer tests passed")
+
+eq(P.ask({ { module = "portals" } }), ns.cfg.askMsg, "no city asks where")
+eq(P.ask({ { module = "enchanting" }, { module = "portals" } }), ns.cfg.askMsg, "mixed request without a city still asks")
+eq(P.ask({ { module = "portals", dest = "Orgrimmar" } }), nil, "city named, no ask")
+
+local q = cust("q", "Orgrimmar", "queued")
+eq(P.merge(q, "actually uc", ctxWith({}), true), true, "queued buyer can change city")
+eq(q.jobs[1].dest, "Undercity", "new city stored")
+local j = cust("j", "Orgrimmar", "joined")
+eq(P.merge(j, "uc", ctxWith({}), true), false, "invited buyer's city is fixed")
+print("ask and queued merge tests passed")
