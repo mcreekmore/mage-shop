@@ -12,6 +12,9 @@ D.announceCast = true
 D.inviteMsg = "Inviting you for a portal to %s. Please trade me your payment first, then I'll cast it."
 D.askMsg = "Which city would you like a portal to? Whisper me the name and I'll invite you."
 D.partyMsg = "Casting a portal to %s. If you asked for a different city, please wait for yours."
+M.OLD_DEFAULTS = {
+    askMsg = "Inviting you for a portal. Where would you like to go? Please trade me your payment first.",
+}
 D.paidMsg = "Thanks! Casting your portal to %s now."
 
 M.DESTS = {
@@ -175,7 +178,7 @@ function M.cast(customers, now, ctx)
     end
 end
 
-local PAYABLE = { invited = true, pending = true, joined = true }
+local PAYABLE = { queued = true, invited = true, pending = true, joined = true }
 
 function M.onTrade(c)
     if not PAYABLE[c.state] then return nil end

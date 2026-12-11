@@ -101,7 +101,7 @@ function ns.refresh()
         end
     end
     local q = ns.promote(customers, now, ctx)
-    if q then invite(q) end
+    if q and (UnitIsGroupLeader("player") or not IsInGroup()) then invite(q) end
     ns.updateUI(now)
 end
 
@@ -260,7 +260,7 @@ function events.GROUP_ROSTER_UPDATE()
     for i = #customers, 1, -1 do
         local c = customers[i]
         if party[c.name] then
-            if c.state == "invited" or c.state == "pending" then c.state, c.t = "joined", now end
+            if c.state == "invited" or c.state == "pending" or c.state == "queued" then c.state, c.t = "joined", now end
             c.inGroup = true
         elseif c.inGroup then
             finish(c, ns.outcome(c))

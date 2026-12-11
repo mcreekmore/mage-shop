@@ -167,3 +167,9 @@ eq(q.jobs[1].dest, "Undercity", "new city stored")
 local j = cust("j", "Orgrimmar", "joined")
 eq(P.merge(j, "uc", ctxWith({}), true), false, "invited buyer's city is fixed")
 print("ask and queued merge tests passed")
+
+local paidQueued = cust("pq", "Orgrimmar", "queued")
+paidQueued.amount = 100
+eq(P.onTrade(paidQueued), "Orgrimmar", "paying while queued counts")
+eq(P.OLD_DEFAULTS.askMsg, "Inviting you for a portal. Where would you like to go? Please trade me your payment first.", "old ask text is migrated")
+print("queued payment tests passed")

@@ -80,13 +80,22 @@ function ns.canInvite(customers, jobs, now, ctx)
     return true
 end
 
+local function allOpen(c)
+    for _, job in ipairs(c.jobs) do
+        if not ns.open[job.module] then return false end
+    end
+    return true
+end
+
 function ns.promote(customers, now, ctx)
     for i = #customers, 1, -1 do
         local c = customers[i]
-        if c.state == "queued" and now - c.t > ns.cfg.queueTimeout then table.remove(customers, i) end
+        if c.state == "queued" and now - c.t > ns.cfg.queueTimeout and c.amount == 0 and next(c.mats) == nil then
+            table.remove(customers, i)
+        end
     end
     for _, c in ipairs(customers) do
-        if c.state == "queued" and ns.canInvite(customers, c.jobs, now, ctx) then return c end
+        if c.state == "queued" and allOpen(c) and ns.canInvite(customers, c.jobs, now, ctx) then return c end
     end
 end
 

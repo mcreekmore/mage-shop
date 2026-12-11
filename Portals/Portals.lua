@@ -21,6 +21,9 @@ function M.available()
 end
 
 function M.login()
+    for k, v in pairs(M.OLD_DEFAULTS) do
+        if ns.cfg[k] == v then ns.cfg[k] = ns.DEFAULTS[k] end
+    end
     ns.ctx.sellable = function(dest)
         if dest ~= GetRealZoneText() and IsSpellKnown(M.spell(ns.ctx.faction, dest)) then return dest end
     end

@@ -83,6 +83,7 @@ eq(ns.adMacro("hi", ""), "", "no channels")
 local function queued(name, t, blocked)
     return { name = name, state = "queued", amount = 0, t = t, mats = {}, jobs = { { module = "stub", blocked = blocked } } }
 end
+ns.open = { stub = true }
 local list = { queued("old", now - 181), queued("a", now - 10, true), queued("b", now - 5) }
 eq(ns.promote(list, now, ctx).name, "b", "skips expired and blocked, takes the next in line")
 eq(#list, 2, "expired spot removed")
@@ -92,3 +93,12 @@ local full = { cust("joined"), cust("joined"), cust("joined"), cust("joined"), q
 eq(ns.promote(full, now, ctx), nil, "full shop holds the queue")
 eq(ns.canInvite({ queued("q", now), queued("r", now), queued("s", now), queued("t", now) }, { { module = "stub" } }, now, ctx), true, "queued buyers don't count toward the cap")
 print("queue tests passed")
+
+ns.open = {}
+eq(ns.promote({ queued("c", now) }, now, ctx), nil, "closed shop doesn't invite the queue")
+ns.open = { stub = true }
+local paidQ = queued("p", now - 181)
+paidQ.amount = 100
+local keep = { paidQ }
+eq(ns.promote(keep, now, ctx).name, "p", "a buyer who paid while queued keeps their spot")
+print("queue guard tests passed")
