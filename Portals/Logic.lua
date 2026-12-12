@@ -76,9 +76,10 @@ function M.parseRoute(msg, faction, here)
     local prev, origin, dest = nil, false, nil
     for w in msg:lower():gmatch("%a+") do
         local c = city[w]
-        if c == here then
+        if c == here and prev ~= "to" then
             origin = origin or ORIGIN_WORDS[prev] or dest == nil
         elseif c then
+            if ORIGIN_WORDS[prev] then return nil end -- "from org": they're somewhere else
             if dest and dest ~= c then return nil end
             dest = c
         end

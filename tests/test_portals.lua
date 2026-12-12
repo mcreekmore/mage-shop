@@ -65,6 +65,8 @@ eq(ns.portal.parseRoute("wtb port to org or uc", "Horde", "Undercity"), nil, "ou
 eq(ns.portal.parseRoute("wtb port from uc to org or tb", "Horde", "Undercity"), nil, "two destinations is ambiguous")
 eq(ns.portal.parseRoute("WTS port from uc to org", "Horde", "Undercity"), nil, "other mages selling")
 eq(ns.portal.parseRoute("anyone going from uc to org", "Horde", "Undercity"), nil, "no portal word")
+eq(ns.portal.parseRoute("WTB Port to UC from ORG", "Horde", "Undercity"), nil, "our city is where they want to go")
+eq(ns.portal.parseRoute("wtb port to uc", "Horde", "Undercity"), nil, "our city as the destination")
 print("route tests passed")
 
 local d, asked = ns.portal.parse("wtb port", "Horde", false)
